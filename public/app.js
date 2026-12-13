@@ -149,19 +149,94 @@
   function brand() { return (S.me && S.me.cfg && S.me.cfg.brand) || "UBOT"; }
 
   // ------------------------------------------------------------ komponen
-  function hero() {
+  // kepala halaman: avatar, nama, chip gateway (tanpa gradient)
+  function topbar() {
     var u = S.me.user || {}, initial = String(u.name || "?").trim().charAt(0).toUpperCase() || "?";
-    return h("div", { class: "hero" },
-      h("div", { class: "hero-top" },
-        h("div", { class: "ava" }, initial),
-        h("div", { class: "who" },
-          h("div", { class: "nm" }, u.name || "Pengguna"),
-          h("div", { class: "sb" }, (u.username ? "@" + u.username : "ID " + (u.id || "-")) + " · " + brand())),
-        h("div", { class: "pill" }, S.me.cfg.gateway || "QRIS")));
+    return h("div", { class: "topbar" },
+      h("div", { class: "ava" }, initial),
+      h("div", { class: "who" },
+        h("div", { class: "nm" }, u.name || "Pengguna"),
+        h("div", { class: "sb" }, (u.username ? "@" + u.username : "ID " + (u.id || "-")) + " · " + brand())),
+      h("div", { class: "chip-gw" }, S.me.cfg.gateway || "QRIS"));
   }
+
+  // banner: bisa diatur owner lewat config (sewa_bc.webapp.banner)
+  function banner() {
+    var b = (S.me.cfg && S.me.cfg.banner) || null;
+    // banner gambar (kalau owner mengisi URL gambar)
+    if (b && b.gambar) {
+      var box = h("div", { class: "banner has-img" },
+        h("img", { src: b.gambar, alt: b.judul || "Banner", loading: "lazy" }));
+      var ov = h("div", { class: "ov" });
+      if (b.label) ov.appendChild(h("div", { class: "kick" }, b.label));
+      if (b.judul) ov.appendChild(h("h2", null, b.judul));
+      if (b.teks) ov.appendChild(h("p", null, b.teks));
+      box.appendChild(ov);
+      return box;
+    }
+    // banner teks (bawaan): menyesuaikan keadaan pengguna
+    var r = S.me.rental;
+    var label, judul, teks, aksi;
+    if (!r) {
+      // belum sewa: banner promosi, satu CTA utama
+      label = "Jasa Sebar Telegram";
+      judul = "Promosi otomatis ke ratusan grup";
+      teks = "Isi teks sekali, sistem yang menyebar. Mulai dari Rp15.000.";
+      aksi = [["Mulai Sewa", function () { go("sewa"); }], ["Lihat Paket", function () { go("role"); }, true]];
+    } else if (!r.running) {
+      label = "Berhenti";
+      judul = "Siaran Anda sedang berhenti";
+      teks = "Teks promosi tetap tersimpan. Lanjutkan kapan saja.";
+      aksi = [["Mulai Siaran", function () { go("home"); }, true]];
+    } else {
+      // sedang berjalan: JANGAN ulangi masa aktif (sudah ada di kartu Status Sewa).
+      // banner = pengingat yang berguna saja, satu CTA.
+      var sisa = r.end - nowMs();
+      var kosong = 0;
+      (r.texts || []).forEach(function (t) { if (!t || !String(t).trim()) kosong++; });
+      if (sisa < 2 * 86400000) {
+        label = "Segera berakhir";
+        judul = "Masa aktif tinggal " + dur(sisa);
+        teks = "Perpanjang sekarang supaya siaran tidak terputus.";
+        aksi = [["Perpanjang", function () { go("sewa"); }]];
+      } else if (kosong > 0) {
+        label = "Saran";
+        judul = kosong + " slot teks masih kosong";
+        teks = "Isi lebih dari satu teks supaya promosi tidak terlihat berulang.";
+        aksi = [["Isi Teks", function () { go("teks"); }]];
+      } else {
+        label = "Semua siap";
+        judul = "Siaran berjalan normal";
+        teks = "Tidak ada yang perlu dilakukan. Pantau hasil di tab Sewa.";
+        aksi = [["Lihat Sewa", function () { go("sewa"); }, true]];
+      }
+    }
+    if (b) {
+      // owner menimpa isi banner: CTA lama jadi tidak relevan, ganti netral
+      var ditimpa = false;
+      if (b.label) { label = b.label; ditimpa = true; }
+      if (b.judul) { judul = b.judul; ditimpa = true; }
+      if (b.teks) { teks = b.teks; ditimpa = true; }
+      if (ditimpa) aksi = [["Lihat Paket", function () { go("role"); }, true]];
+    }
+    var box = h("div", { class: "banner" },
+      h("div", { class: "kick" }, label),
+      h("h2", null, judul),
+      h("p", null, teks));
+    if (aksi && aksi.length) {
+      var row = h("div", { class: "act" });
+      aksi.forEach(function (a) {
+        var btn = h("button", { class: "btn" + (a[2] ? " sec" : ""), type: "button" }, a[0]);
+        btn.addEventListener("click", function () { tap(); a[1](); });
+        row.appendChild(btn);
+      });
+      box.appendChild(row);
+    }
+    return box;
+  }
+
   function trustRow() {
-    return h("div", { class: "tiny", style: "display:flex;align-items:center;gap:6px;margin:10px 2px 0;color:var(--hint)" },
-      h("span", { style: "font-size:13px" }, "🔒"),
+    return h("div", { class: "tiny", style: "margin:0 2px var(--gap-lg)" },
       "Pembayaran aman via " + (S.me.cfg.gateway || "QRIS") + " · saldo masuk otomatis");
   }
   function balanceCard() {
@@ -169,7 +244,7 @@
     dep.addEventListener("click", function () { tap(); go("saldo"); });
     var tarik = h("button", { class: "btn sec" }, "Riwayat");
     tarik.addEventListener("click", function () { tap(); S.hist = null; go("saldo"); });
-    return h("div", { class: "balance-card" },
+    return h("div", { class: "balance" },
       h("div", { class: "lbl" }, "Saldo Anda"),
       h("div", { class: "val" }, rp(S.me.saldo)),
       h("div", { class: "row2" }, dep, tarik));
@@ -181,11 +256,14 @@
       ["teks", "Teks Promo", function () { go("teks"); }],
       ["info", "Bantuan", function () { go("bantuan"); }],
     ];
-    return h("div", { class: "quick" }, items.map(function (it) {
+    var wrap = h("div", { class: "sect" },
+      h("div", { class: "sect-h" }, "Aksi Cepat"));
+    wrap.appendChild(h("div", { class: "quick" }, items.map(function (it) {
       var b = h("button", { type: "button" }, h("div", { class: "ic" }, icon(it[0])), h("div", { class: "lb" }, it[1]));
       b.addEventListener("click", function () { tap(); it[2](); });
       return b;
-    }));
+    })));
+    return wrap;
   }
   function kv(k, v) { return h("div", { class: "kv" }, h("span", null, k), h("span", null, v)); }
   function cd(end) { var s = h("b", null, dur(end - nowMs())); s.dataset.end = end; s.className = "cd"; return s; }
@@ -200,7 +278,7 @@
   // ------------------------------------------------------------ tab: BERANDA
   function viewHome() {
     var m = S.me, r = m.rental, out = [];
-    out.push(hero(), balanceCard(), trustRow(), quickActions());
+    out.push(topbar(), banner(), balanceCard(), trustRow(), quickActions());
 
     if (!r) {
       out.push(card("Belum ada sewa", "info",
@@ -259,11 +337,11 @@
   function viewTeks() {
     var m = S.me, r = m.rental, c = m.cfg;
     if (!r) {
-      return [hero(), card("Perlu sewa aktif", "info",
+      return [topbar(), card("Perlu sewa aktif", "info",
         h("p", { class: "muted" }, "Anda perlu sewa aktif untuk mengisi teks promosi."),
         (function () { var b = h("button", { class: "btn" }, "Sewa Sekarang"); b.addEventListener("click", function () { go("sewa"); }); return h("div", { class: "btns" }, b); })())];
     }
-    var out = [hero(),
+    var out = [topbar(),
       card("Teks Promosi", "teks", "MAKS " + c.maxTeks,
         h("p", { class: "muted", style: "margin:0" }, "Teks dikirim bergantian tiap putaran. Perubahan berlaku mulai putaran berikutnya."),
         r.plan === "standar" ? h("p", { class: "tiny", style: "margin:8px 0 0" }, "Paket Standar menambahkan watermark otomatis.") : null)];
@@ -344,7 +422,7 @@
   }
   function viewSewa() {
     var m = S.me;
-    var out = [hero(), balanceCard(), trustRow()];
+    var out = [topbar(), balanceCard(), trustRow()];
     out.push(card("Pilih Paket", "sewa", m.rental ? "PERPANJANG" : null,
       m.rental ? h("p", { class: "tiny", style: "margin:0 0 10px" }, "Anda sudah punya sewa aktif — pembelian menambah masa sewa.") : null));
 
@@ -369,7 +447,7 @@
 
   // ------------------------------------------------------------ tab: ROLE (beli role ubot)
   function viewRole() {
-    var out = [hero(), balanceCard(), trustRow()];
+    var out = [topbar(), balanceCard(), trustRow()];
     var list = S.roles || [];
     if (!list.length) {
       out.push(card("Beli Role", "role",
@@ -378,7 +456,7 @@
       if (!S.roles) {
         api("role.list").then(function (j) { S.roles = j.items || []; render(); }).catch(function (e) {
           S.roles = [];
-          out = [hero(), balanceCard(), card("Beli Role", "role", h("p", { class: "muted" }, e.message))];
+          out = [topbar(), balanceCard(), card("Beli Role", "role", h("p", { class: "muted" }, e.message))];
         });
       }
       return out;
@@ -425,7 +503,7 @@
   // ------------------------------------------------------------ tab: BANTUAN
   function viewBantuan() {
     var m = S.me;
-    return [hero(),
+    return [topbar(),
       card("Cara Pakai", "info",
         h("ol", { style: "margin:0;padding-left:20px;line-height:2;font-size:13.5px" },
           h("li", null, "Top Up saldo lewat QRIS (KiPay). Saldo masuk otomatis."),
@@ -500,8 +578,8 @@
   }
   function viewSaldo() {
     var m = S.me, c = m.cfg;
-    var out = [hero()];
-    out.push(h("div", { class: "balance-card" }, h("div", { class: "lbl" }, "Saldo Anda"), h("div", { class: "val" }, rp(m.saldo))));
+    var out = [topbar()];
+    out.push(h("div", { class: "balance" }, h("div", { class: "lbl" }, "Saldo Anda"), h("div", { class: "val" }, rp(m.saldo))));
 
     if (S.dep) out.push(depositCard());
     else {
