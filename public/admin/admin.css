@@ -90,3 +90,28 @@ code, .mono code { white-space: nowrap; }
 #toast.bad::before { content: "\2715  "; color: var(--bad); font-weight: 800; }
 #toast.ok { border-color: rgba(52,211,153,.5); }
 #toast.bad { border-color: rgba(248,113,113,.5); }
+
+/* ---- form config ---- */
+.cfggrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.fld { display: block; font-size: 12px; font-weight: 650; color: var(--hint, #8b98ad); }
+.fld span { display: block; margin-bottom: 5px; }
+.fld input, .fld select { width: 100%; padding: 9px 11px; border-radius: 9px; border: 1px solid #2a3547; background: #0e1522; color: #e8eef8; font: inherit; font-size: 13px; }
+.fld input:focus, .fld select:focus { outline: none; border-color: #3b82f6; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row input { flex: 1; min-width: 120px; padding: 9px 11px; border-radius: 9px; border: 1px solid #2a3547; background: #0e1522; color: #e8eef8; font: inherit; font-size: 13px; }
+.btn.primary { background: #2563eb; color: #fff; }
+.btn.danger { background: #7f1d1d; color: #fecaca; }
+.btn.ghost { background: transparent; color: #93a3b8; }
+.panel h3 { margin: 0 0 12px; font-size: 13px; font-weight: 700; color: #cdd8e6; text-transform: uppercase; letter-spacing: .5px; }
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #1e2735; font-size: 13px; }
+.kv:last-child { border-bottom: 0; }
+.kv span { color: #8b98ad; }
+/* ---- modal ---- */
+.modal-bg { position: fixed; inset: 0; background: rgba(4,8,14,.72); z-index: 90; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.modal { max-width: 520px; width: 100%; max-height: 84vh; overflow: auto; background: #101826; border: 1px solid #24303f; border-radius: 14px; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.modal-head h3 { margin: 0; font-size: 15px; }
+
+/* ---- tab bar: 9 tab -> dibungkus jadi beberapa baris agar semua terlihat ---- */
+.tabs { flex-wrap: wrap; overflow-x: visible; scroll-snap-type: none; }
+.tabs-wrap::after { display: none; } /* gradasi kanan tidak perlu kalau sudah wrap */

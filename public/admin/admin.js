@@ -13,7 +13,7 @@
   // ==========================================================================
 
   var TOKEN_KEY = "ubot_admin_token";
-  var state = { token: sessionStorage.getItem(TOKEN_KEY) || "", tab: "dash", dash: null, acc: null, tabLoaded: {} };
+  var state = { token: sessionStorage.getItem(TOKEN_KEY) || "", tab: "dash", dash: null, acc: null, tabLoaded: {}, cfg: null, ban: null, banQ: "" };
 
   var $ = function (id) { return document.getElementById(id); };
   var view = $("view");
@@ -150,6 +150,20 @@
     Array.prototype.forEach.call($("tabs").querySelectorAll("button"), function (x) { x.classList.toggle("on", x.dataset.tab === t); });
   }
   function loading() { clear(view); view.appendChild(el("div", { class: "loading", text: "Memuat…" })); }
+  // render(daftar node) — dipakai tab baru
+  function render(nodes) { clear(view); (nodes || []).forEach(function (n) { add(view, n); }); }
+  // modal sederhana
+  function closeModal() { var m = document.getElementById("modal"); if (m) m.remove(); }
+  function openModal(judul, isi) {
+    closeModal();
+    var box = el("div", { class: "panel modal", id: "modal" },
+      el("div", { class: "modal-head" }, el("h3", { text: judul }),
+        btn("✕", "ghost sm", function () { closeModal(); })),
+      el("div", { class: "modal-body" }, isi));
+    var bg = el("div", { class: "modal-bg", id: "modal-bg" }, box);
+    bg.addEventListener("click", function (e) { if (e.target === bg) closeModal(); });
+    document.body.appendChild(bg);
+  }
   function fail(e) { clear(view); view.appendChild(panel(el("h2", { text: "Gagal memuat" }), el("p", { class: "hint", text: e.message }), btn("Coba lagi", "sec", function () { return loadTab(state.tab); }))); }
 
   function loadTab(tab, force) {
@@ -446,6 +460,176 @@
   }
 
   // ---------------------------------------------------------------- tabel tab
+  // ---------------------------------------------------------------- CONFIG (semua config.json)
+  var CFG_GROUPS = [
+    { judul: "Identitas", kunci: ["identitas.brand", "identitas.dashboard_title", "identitas.developer_url", "identitas.channel_url", "identitas.shop_url"] },
+    { judul: "Telegram", kunci: ["telegram.owner_ids", "telegram.approval_group_id", "telegram.notify_channel_id"] },
+    { judul: "Tampilan", kunci: ["tampilan.lang", "tampilan.prefix", "tampilan.premium_emoji", "tampilan.start_loading_ms", "tampilan.use_wss", "tampilan.debug_cmd"] },
+    { judul: "Waktu & Uang", kunci: ["waktu_dan_uang.timezone_offset", "waktu_dan_uang.timezone_label", "waktu_dan_uang.currency"] },
+    { judul: "Paket & Role", kunci: ["paket_dan_role.default_paket", "paket_dan_role.default_days"] },
+    { judul: "Pembayaran (KiPay)", kunci: ["pembayaran.kipay.api_key", "pembayaran.kipay.webhook_secret", "pembayaran.kipay.base_url"] },
+    { judul: "Mesin Siaran", kunci: ["sewa_bc.mesin.delay_grup", "sewa_bc.mesin.jeda_menit", "sewa_bc.mesin.max_panjang", "sewa_bc.mesin.foto_aktif", "sewa_bc.mesin.foto_maks_mb"] },
+    { judul: "Filter Konten", kunci: ["sewa_bc.filter.aktif", "sewa_bc.filter.mode", "sewa_bc.filter.tolak_link", "sewa_bc.filter.maks_link_per_teks", "sewa_bc.filter.maks_emoji_per_teks"] },
+    { judul: "Blokir Otomatis", kunci: ["sewa_bc.fraud.aktif", "sewa_bc.fraud.ambang", "sewa_bc.fraud.durasi_jam"] },
+    { judul: "Mini App", kunci: ["sewa_bc.webapp.url", "sewa_bc.webapp.short_name", "sewa_bc.webapp.proxy_secret", "sewa_bc.webapp.admin_path", "sewa_bc.webapp.admin_pass", "sewa_bc.webapp.max_age"] },
+  ];
+  var LABEL = {
+    "identitas.brand": "Nama brand", "identitas.dashboard_title": "Judul dashboard",
+    "identitas.developer_url": "URL developer", "identitas.channel_url": "URL channel", "identitas.shop_url": "URL toko",
+    "telegram.owner_ids": "Owner IDs (pisah koma)", "telegram.approval_group_id": "Grup persetujuan",
+    "telegram.notify_channel_id": "Channel notifikasi",
+    "tampilan.lang": "Bahasa", "tampilan.prefix": "Prefiks perintah", "tampilan.premium_emoji": "Emoji premium",
+    "tampilan.start_loading_ms": "Loading /start (ms)", "tampilan.use_wss": "Pakai WSS", "tampilan.debug_cmd": "Perintah debug",
+    "waktu_dan_uang.timezone_offset": "Offset zona (jam)", "waktu_dan_uang.timezone_label": "Label zona", "waktu_dan_uang.currency": "Mata uang",
+    "paket_dan_role.default_paket": "Paket bawaan", "paket_dan_role.default_days": "Hari bawaan",
+    "pembayaran.kipay.api_key": "KiPay API key", "pembayaran.kipay.webhook_secret": "KiPay webhook secret", "pembayaran.kipay.base_url": "KiPay base URL",
+    "sewa_bc.mesin.delay_grup": "Delay antar grup (dtk)", "sewa_bc.mesin.jeda_menit": "Jeda per putaran (mnt)",
+    "sewa_bc.mesin.max_panjang": "Maks panjang teks", "sewa_bc.mesin.foto_aktif": "Fitur foto", "sewa_bc.mesin.foto_maks_mb": "Maks foto (MB)",
+    "sewa_bc.filter.aktif": "Filter aktif", "sewa_bc.filter.mode": "Mode filter (blokir/peringatan)",
+    "sewa_bc.filter.tolak_link": "Tolak tautan", "sewa_bc.filter.maks_link_per_teks": "Maks tautan/teks", "sewa_bc.filter.maks_emoji_per_teks": "Maks emoji/teks",
+    "sewa_bc.fraud.aktif": "Blokir otomatis aktif", "sewa_bc.fraud.ambang": "Ambang poin blokir", "sewa_bc.fraud.durasi_jam": "Durasi blokir (jam, 0=permanen)",
+    "sewa_bc.webapp.url": "URL Mini App", "sewa_bc.webapp.short_name": "Nama pendek (t.me)", "sewa_bc.webapp.proxy_secret": "Proxy secret",
+    "sewa_bc.webapp.admin_path": "Path admin rahasia", "sewa_bc.webapp.admin_pass": "Sandi admin", "sewa_bc.webapp.max_age": "Umur initData (dtk)",
+  };
+  var RAHASIA = { "pembayaran.kipay.api_key": 1, "pembayaran.kipay.webhook_secret": 1, "sewa_bc.webapp.proxy_secret": 1, "sewa_bc.webapp.admin_pass": 1 };
+  var CFG_BOOL = { "tampilan.premium_emoji": 1, "tampilan.use_wss": 1, "tampilan.debug_cmd": 1, "sewa_bc.mesin.foto_aktif": 1, "sewa_bc.filter.aktif": 1, "sewa_bc.filter.tolak_link": 1, "sewa_bc.fraud.aktif": 1 };
+
+  function renderCfg(data) {
+    var values = data.values || {};
+    state.cfg = values;
+    var out = [];
+    out.push(panel(
+      el("h2", { text: "Pengaturan Config" }),
+      el("p", { class: "hint", text: "Semua isi config.json bisa diubah dari sini. Perubahan ditulis ke file; sebagian kunci baru berlaku setelah bot di-restart." })
+    ));
+
+    var form = el("div");
+    CFG_GROUPS.forEach(function (g) {
+      var body = el("div", { class: "cfggrid" });
+      g.kunci.forEach(function (k) {
+        if (!(k in values)) return;
+        var v = values[k];
+        var inp;
+        if (CFG_BOOL[k]) {
+          inp = el("select", { "data-k": k },
+            el("option", { value: "true" }, "Aktif"),
+            el("option", { value: "false" }, "Mati"));
+          inp.value = v === false || v === "false" ? "false" : "true";
+        } else {
+          inp = el("input", { type: RAHASIA[k] ? "text" : "text", "data-k": k, value: v == null ? "" : (Array.isArray(v) ? v.join(",") : String(v)) });
+          if (RAHASIA[k]) inp.setAttribute("placeholder", v ? "(tidak diubah)" : "belum diisi");
+        }
+        body.appendChild(el("label", { class: "fld" }, el("span", { text: LABEL[k] || k }), inp));
+      });
+      form.appendChild(panel(el("h3", { text: g.judul }), body));
+    });
+    out.push(form);
+
+    var simpan = btn("Simpan Semua Perubahan", "primary", function () {
+      var changes = {};
+      form.querySelectorAll("[data-k]").forEach(function (inp) {
+        var k = inp.getAttribute("data-k");
+        var val = inp.value;
+        if (CFG_BOOL[k]) val = val === "true";
+        else if (RAHASIA[k] && (val === "" || val.indexOf("•") >= 0)) return; // jangan kirim rahasia kosong
+        changes[k] = val;
+      });
+      return api("adm.cfg.set", { changes: changes }).then(function (j) {
+        toast("Tersimpan: " + (j.diubah || []).length + " kunci" + (j.perluRestart ? " · restart bot untuk sebagian kunci" : ""), "ok");
+        return loadTab("cfg");
+      });
+    });
+    out.push(panel(el("div", { class: "row" }, simpan)));
+    render(out);
+  }
+
+  // ---------------------------------------------------------------- BLOKIR
+  function renderBan(j) {
+    state.ban = j;
+    var out = [];
+    out.push(panel(
+      el("h2", { text: "Blokir Pengguna" }),
+      el("p", { class: "hint", text: "Blokir berlaku di bot dan Mini App. Alasan ditampilkan ke pengguna. Riwayat pelanggaran tercatat otomatis." })
+    ));
+
+    var cari = el("input", { type: "text", placeholder: "Cari ID / nama / username", value: state.banQ || "" });
+    var tombolCari = btn("Cari", "sm", function () { state.banQ = cari.value.trim(); return loadTab("ban"); });
+    cari.addEventListener("keydown", function (e) { if (e.key === "Enter") { state.banQ = cari.value.trim(); loadTab("ban"); } });
+    out.push(panel(el("div", { class: "row" }, cari, tombolCari)));
+
+    // form blokir manual
+    var fId = el("input", { type: "text", placeholder: "ID Telegram" });
+    var fAlasan = el("input", { type: "text", placeholder: "Alasan (dilihat pengguna)", value: "Melanggar ketentuan layanan" });
+    var fJam = el("input", { type: "number", placeholder: "Durasi jam (0 = permanen)", value: "0" });
+    var bBlokir = btn("Blokir", "danger", function () {
+      if (!fId.value.trim()) throw new Error("Isi ID Telegram.");
+      return api("adm.user.ban", { id: fId.value.trim(), ban: true, alasan: fAlasan.value, jam: Number(fJam.value) || 0 })
+        .then(function () { toast("Pengguna diblokir", "ok"); fId.value = ""; return loadTab("ban"); });
+    });
+    out.push(panel(
+      el("h3", { text: "Blokir Manual" }),
+      el("div", { class: "cfggrid" },
+        el("label", { class: "fld" }, el("span", { text: "ID Telegram" }), fId),
+        el("label", { class: "fld" }, el("span", { text: "Alasan" }), fAlasan),
+        el("label", { class: "fld" }, el("span", { text: "Durasi (jam)" }), fJam)),
+      el("div", { class: "row" }, bBlokir)));
+
+    var items = j.items || [];
+    var rows = items.map(function (u) {
+      var aksi = el("div", { class: "row" });
+      if (u.banned) {
+        aksi.appendChild(btn("Buka Blokir", "sm", function () {
+          return api("adm.ban.bebas", { id: u.id, reset: true }).then(function () { toast("Blokir dibuka", "ok"); return loadTab("ban"); });
+        }));
+      } else {
+        aksi.appendChild(btn("Blokir", "sm danger", function () {
+          var alasan = prompt("Alasan blokir untuk " + u.id + ":", "Melanggar ketentuan layanan");
+          if (alasan === null) return;
+          return api("adm.user.ban", { id: u.id, ban: true, alasan: alasan, jam: 0 })
+            .then(function () { toast("Diblokir", "ok"); return loadTab("ban"); });
+        }));
+      }
+      aksi.appendChild(btn("Detail", "sm ghost", function () {
+        return api("adm.ban.detail", { id: u.id }).then(showBanDetail);
+      }));
+      return [
+        u.id,
+        (u.username ? "@" + u.username : u.nama || "-"),
+        rp(u.saldo),
+        u.banned ? pill("DIBLOKIR", "bad") : pill("aktif", "ok"),
+        String(u.bobot || 0),
+        aksi,
+      ];
+    });
+    out.push(panel(
+      el("h3", { text: "Daftar (" + (j.total || 0) + ")" }),
+      table(["ID", "Nama", "Saldo", "Status", "Poin", ""], rows, "Belum ada pengguna.")));
+    render(out);
+  }
+
+  function showBanDetail(d) {
+    var isi = [
+      el("p", { class: "hint", text: "ID " + d.id + (d.nama ? " · " + d.nama : "") }),
+      el("div", { class: "kv" }, el("span", { text: "Status" }), el("b", { text: d.banned ? "DIBLOKIR" : "aktif" })),
+      d.alasan ? el("div", { class: "kv" }, el("span", { text: "Alasan" }), el("b", { text: d.alasan })) : null,
+      d.catatan ? el("div", { class: "kv" }, el("span", { text: "Catatan" }), el("b", { text: d.catatan })) : null,
+      d.sampai ? el("div", { class: "kv" }, el("span", { text: "Berakhir" }), el("b", { text: dt(d.sampai) })) : null,
+      d.oleh ? el("div", { class: "kv" }, el("span", { text: "Oleh" }), el("b", { text: d.oleh })) : null,
+    ];
+    var st = (d.strikes || []).map(function (s) {
+      return el("div", { class: "kv" },
+        el("span", { text: dt(s.t) }),
+        el("b", { text: (s.rule || "-") + " · " + (s.weight || 1) + " poin" }));
+    });
+    isi.push(el("h3", { style: "margin-top:14px", text: "Riwayat pelanggaran (" + (d.strikes || []).length + ")" }));
+    if (st.length) st.forEach(function (x) { isi.push(x); });
+    else isi.push(el("p", { class: "hint", text: "Belum ada pelanggaran tercatat." }));
+
+    var tutup = btn("Tutup", "ghost", function () { closeModal(); });
+    isi.push(el("div", { class: "row", style: "margin-top:14px" }, tutup));
+    openModal("Detail Blokir", isi);
+  }
+
   var TABS = {
     dash: function () {
       return api("adm.dash").then(function (d) { state.dash = d; $("brand-name").textContent = (d.brand || "UBOT") + " · Admin"; renderDash(d); });
@@ -458,6 +642,8 @@
       return api("adm.dash").then(function (d) { state.dash = d; renderUser(); });
     },
     set: function () { return api("adm.settings.get").then(renderSet); },
+    cfg: function () { return api("adm.cfg.get").then(renderCfg); },
+    ban: function () { return api("adm.ban.list", { q: state.banQ || "" }).then(renderBan); },
     gw: function () {
       if (state.dash) return renderGw(state.dash);
       return api("adm.dash").then(function (d) { state.dash = d; renderGw(d); });

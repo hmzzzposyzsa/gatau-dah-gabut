@@ -32,6 +32,14 @@
     img: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-6 6"/></svg>',
     check: '<svg viewBox="0 0 24 24"><path d="M4 12.5 9 17.5 20 6.5"/></svg>',
     info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+    scan: '<svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M3 12h18"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    more: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
+    doc: '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg>',
+    shield: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+    wallet: '<svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/><circle cx="16" cy="14" r="1.3"/></svg>',
+    renew: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>',
+    hist: '<svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>',
     gift: '<svg viewBox="0 0 24 24"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 7v14"/><path d="M12 7S10.5 3 8 3a2.5 2.5 0 0 0 0 5h4zM12 7s1.5-4 4-4a2.5 2.5 0 0 1 0 5h-4z"/></svg>',
   };
 
@@ -150,121 +158,156 @@
 
   // ------------------------------------------------------------ komponen
   // kepala halaman: avatar, nama, chip gateway (tanpa gradient)
-  function topbar() {
-    var u = S.me.user || {}, initial = String(u.name || "?").trim().charAt(0).toUpperCase() || "?";
-    return h("div", { class: "topbar" },
-      h("div", { class: "ava" }, initial),
-      h("div", { class: "who" },
-        h("div", { class: "nm" }, u.name || "Pengguna"),
-        h("div", { class: "sb" }, (u.username ? "@" + u.username : "ID " + (u.id || "-")) + " · " + brand())),
-      h("div", { class: "chip-gw" }, S.me.cfg.gateway || "QRIS"));
+  // ============================================================ HERO (pola LinkAja)
+  // header berwarna + kartu sapaan + dua kartu putih (saldo & role)
+  function hero() {
+    var m = S.me, u = m.user || {};
+    var wrap = h("div", { class: "hero" });
+
+    var top = h("div", { class: "hero-top" },
+      h("div", { class: "hero-logo" },
+        h("div", { class: "dot" }, String(brand()).charAt(0).toUpperCase() || "U"),
+        h("span", null, brand())),
+      h("div", { class: "spacer" }));
+    var bQr = h("button", { class: "hero-btn", type: "button", "aria-label": "Isi saldo" });
+    bQr.innerHTML = I.wallet;
+    bQr.addEventListener("click", function () { tap(); go("saldo"); });
+    var bInfo = h("button", { class: "hero-btn", type: "button", "aria-label": "Bantuan" });
+    bInfo.innerHTML = I.shield;
+    bInfo.addEventListener("click", function () { tap(); go("bantuan"); });
+    top.appendChild(bQr); top.appendChild(bInfo);
+    wrap.appendChild(top);
+
+    var greet = h("div", { class: "greet" },
+      h("div", { class: "hi" }, "Hai,"),
+      h("div", { class: "nm" }, u.name || "Pengguna"));
+
+    // dua kartu putih: Saldo Kamu + Role (persis pola LinkAja)
+    var saldoCard = h("div", { class: "wcard" },
+      h("div", { class: "txt" },
+        h("div", { class: "lb" }, "Saldo Kamu"),
+        h("div", { class: "vl" }, rp(m.saldo))));
+    var plus = h("button", { class: "plus", type: "button", "aria-label": "Top up" });
+    plus.innerHTML = I.plus;
+    plus.addEventListener("click", function () { tap(); go("saldo"); });
+    saldoCard.appendChild(plus);
+
+    var roleAktif = m.role || null;
+    var roleCard = h("div", { class: "wcard" },
+      h("div", { class: "txt" },
+        h("div", { class: "lb" }, "Role Ubot"),
+        h("div", { class: "vl sm" }, roleAktif ? String(roleAktif).toUpperCase() : "Belum aktif")));
+    var rp2 = h("button", { class: "plus", type: "button", "aria-label": "Beli role" });
+    rp2.innerHTML = I.arrow;
+    rp2.addEventListener("click", function () { tap(); go("role"); });
+    roleCard.appendChild(rp2);
+
+    greet.appendChild(h("div", { class: "wallet" }, saldoCard, roleCard));
+    wrap.appendChild(greet);
+    return wrap;
   }
 
-  // banner: bisa diatur owner lewat config (sewa_bc.webapp.banner)
-  function banner() {
-    var b = (S.me.cfg && S.me.cfg.banner) || null;
-    // banner gambar (kalau owner mengisi URL gambar)
-    if (b && b.gambar) {
-      var box = h("div", { class: "banner has-img" },
-        h("img", { src: b.gambar, alt: b.judul || "Banner", loading: "lazy" }));
-      var ov = h("div", { class: "ov" });
-      if (b.label) ov.appendChild(h("div", { class: "kick" }, b.label));
-      if (b.judul) ov.appendChild(h("h2", null, b.judul));
-      if (b.teks) ov.appendChild(h("p", null, b.teks));
-      box.appendChild(ov);
-      return box;
-    }
-    // banner teks (bawaan): menyesuaikan keadaan pengguna
-    var r = S.me.rental;
-    var label, judul, teks, aksi;
-    if (!r) {
-      // belum sewa: banner promosi, satu CTA utama
-      label = "Jasa Sebar Telegram";
-      judul = "Promosi otomatis ke ratusan grup";
-      teks = "Isi teks sekali, sistem yang menyebar. Mulai dari Rp15.000.";
-      aksi = [["Mulai Sewa", function () { go("sewa"); }], ["Lihat Paket", function () { go("role"); }, true]];
-    } else if (!r.running) {
-      label = "Berhenti";
-      judul = "Siaran Anda sedang berhenti";
-      teks = "Teks promosi tetap tersimpan. Lanjutkan kapan saja.";
-      aksi = [["Mulai Siaran", function () { go("home"); }, true]];
-    } else {
-      // sedang berjalan: JANGAN ulangi masa aktif (sudah ada di kartu Status Sewa).
-      // banner = pengingat yang berguna saja, satu CTA.
-      var sisa = r.end - nowMs();
-      var kosong = 0;
-      (r.texts || []).forEach(function (t) { if (!t || !String(t).trim()) kosong++; });
-      if (sisa < 2 * 86400000) {
-        label = "Segera berakhir";
-        judul = "Masa aktif tinggal " + dur(sisa);
-        teks = "Perpanjang sekarang supaya siaran tidak terputus.";
-        aksi = [["Perpanjang", function () { go("sewa"); }]];
-      } else if (kosong > 0) {
-        label = "Saran";
-        judul = kosong + " slot teks masih kosong";
-        teks = "Isi lebih dari satu teks supaya promosi tidak terlihat berulang.";
-        aksi = [["Isi Teks", function () { go("teks"); }]];
-      } else {
-        label = "Semua siap";
-        judul = "Siaran berjalan normal";
-        teks = "Tidak ada yang perlu dilakukan. Pantau hasil di tab Sewa.";
-        aksi = [["Lihat Sewa", function () { go("sewa"); }, true]];
-      }
-    }
-    if (b) {
-      // owner menimpa isi banner: CTA lama jadi tidak relevan, ganti netral
-      var ditimpa = false;
-      if (b.label) { label = b.label; ditimpa = true; }
-      if (b.judul) { judul = b.judul; ditimpa = true; }
-      if (b.teks) { teks = b.teks; ditimpa = true; }
-      if (ditimpa) aksi = [["Lihat Paket", function () { go("role"); }, true]];
-    }
-    var box = h("div", { class: "banner" },
-      h("div", { class: "kick" }, label),
-      h("h2", null, judul),
-      h("p", null, teks));
-    if (aksi && aksi.length) {
-      var row = h("div", { class: "act" });
-      aksi.forEach(function (a) {
-        var btn = h("button", { class: "btn" + (a[2] ? " sec" : ""), type: "button" }, a[0]);
-        btn.addEventListener("click", function () { tap(); a[1](); });
-        row.appendChild(btn);
+  // ============================================================ AKSI CEPAT (4 ikon bulat)
+  function acts() {
+    var items = [
+      ["wallet", "Isi Saldo", "saldo"],
+      ["sewa", "Sewa BC", "sewa"],
+      ["teks", "Teks Promo", "teks"],
+      ["more", "Semua", "bantuan"],
+    ];
+    return h("div", { class: "acts" }, items.map(function (it) {
+      var b = h("button", { type: "button" },
+        (function () { var d = h("div", { class: "ic" }); d.innerHTML = I[it[0]] || I.info; return d; })(),
+        h("div", { class: "lb" }, it[1]));
+      b.addEventListener("click", function () { tap(); go(it[2]); });
+      return b;
+    }));
+  }
+
+  // ============================================================ GRID LAYANAN (4 kolom)
+  function gridLayanan() {
+    var items = [
+      ["teks", "Kelola Teks", "teks"], ["renew", "Perpanjang", "sewa"], ["role", "Beli Role", "role"],
+      ["hist", "Riwayat", "saldo"], ["info", "Bantuan", "bantuan"], ["doc", "Aturan", "aturan"],
+      ["chart", "Statistik", "home"], ["img", "Foto Promo", "teks"],
+    ];
+    return h("div", { class: "grid4" }, items.map(function (it) {
+      var target = it[2];
+      var b = h("button", { type: "button" },
+        (function () { var d = h("div", { class: "ic" }); d.innerHTML = I[it[0]] || I.info; return d; })(),
+        h("div", { class: "lb" }, it[1]));
+      b.addEventListener("click", function () { tap(); go(target); });
+      return b;
+    }));
+  }
+
+  // ============================================================ BANNER CAROUSEL (bisa >1)
+  function carousel() {
+    var list = (S.me.cfg && S.me.cfg.banner) || null;
+    var slides = [];
+
+    if (Array.isArray(list) && list.length) {
+      // banner dari admin (bisa banyak)
+      list.forEach(function (b) {
+        var el = b.gambar
+          ? h("button", { class: "slide", type: "button" },
+              h("img", { src: b.gambar, alt: b.judul || "Banner", loading: "lazy" }),
+              h("div", { class: "ov" },
+                b.label ? h("div", { class: "kick" }, b.label) : null,
+                b.judul ? h("h3", null, b.judul) : null,
+                b.teks ? h("p", null, b.teks) : null))
+          : h("button", { class: "slide", type: "button", style: "background:var(--brand)" },
+              h("div", { class: "ov" },
+                b.label ? h("div", { class: "kick" }, b.label) : null,
+                b.judul ? h("h3", null, b.judul) : null,
+                b.teks ? h("p", null, b.teks) : null));
+        if (b.url) el.addEventListener("click", function () { try { tg.openLink(b.url); } catch (e) { window.open(b.url, "_blank"); } });
+        slides.push(el);
       });
-      box.appendChild(row);
+    } else {
+      // banner otomatis (menyesuaikan keadaan pengguna)
+      var r = S.me.rental;
+      var a;
+      if (!r) a = { kick: "Jasa Sebar Telegram", h3: "Promosi otomatis ke ratusan grup", p: "Isi teks sekali, sistem yang menyebar.", to: "sewa" };
+      else if (!r.running) a = { kick: "Berhenti", h3: "Siaran Anda sedang berhenti", p: "Teks tetap tersimpan. Lanjutkan kapan saja.", to: "home" };
+      else {
+        var sisa = r.end - nowMs();
+        var kosong = 0;
+        (r.texts || []).forEach(function (t) { if (!t || !String(t).trim()) kosong++; });
+        if (sisa < 2 * 86400000) a = { kick: "Segera berakhir", h3: "Masa aktif tinggal " + dur(sisa), p: "Perpanjang supaya siaran tidak terputus.", to: "sewa" };
+        else if (kosong > 0) a = { kick: "Saran", h3: kosong + " slot teks masih kosong", p: "Isi lebih dari satu teks agar tidak berulang.", to: "teks" };
+        else a = { kick: "Semua siap", h3: "Siaran berjalan normal", p: "Pantau hasil di tab Sewa.", to: "sewa" };
+      }
+      var sl = h("button", { class: "slide", type: "button" },
+        h("div", { class: "ov" }, h("div", { class: "kick" }, a.kick), h("h3", null, a.h3), h("p", null, a.p)));
+      sl.addEventListener("click", function () { tap(); go(a.to); });
+      slides.push(sl);
     }
-    return box;
+
+    var track = h("div", { class: "carousel" });
+    slides.forEach(function (x) { track.appendChild(x); });
+    var dots = h("div", { class: "dots" });
+    slides.forEach(function (_, i) { dots.appendChild(h("i", { class: i === 0 ? "on" : "" })); });
+
+    // indikator mengikuti posisi geser
+    track.addEventListener("scroll", function () {
+      var w = track.clientWidth || 1;
+      var idx = Math.round(track.scrollLeft / w);
+      var kids = dots.children;
+      for (var i = 0; i < kids.length; i++) kids[i].className = i === idx ? "on" : "";
+    }, { passive: true });
+
+    var wrap = h("div");
+    wrap.appendChild(track);
+    if (slides.length > 1) wrap.appendChild(dots);
+    return wrap;
   }
 
   function trustRow() {
-    return h("div", { class: "tiny", style: "margin:0 2px var(--gap-lg)" },
+    return h("p", { class: "tiny", style: "margin:14px 0 0;text-align:center" },
       "Pembayaran aman via " + (S.me.cfg.gateway || "QRIS") + " · saldo masuk otomatis");
   }
-  function balanceCard() {
-    var dep = h("button", { class: "btn" }, "Top Up");
-    dep.addEventListener("click", function () { tap(); go("saldo"); });
-    var tarik = h("button", { class: "btn sec" }, "Riwayat");
-    tarik.addEventListener("click", function () { tap(); S.hist = null; go("saldo"); });
-    return h("div", { class: "balance" },
-      h("div", { class: "lbl" }, "Saldo Anda"),
-      h("div", { class: "val" }, rp(S.me.saldo)),
-      h("div", { class: "row2" }, dep, tarik));
-  }
-  function quickActions() {
-    var items = [
-      ["sewa", "Sewa", function () { go("sewa"); }],
-      ["role", "Beli Role", function () { go("role"); }],
-      ["teks", "Teks Promo", function () { go("teks"); }],
-      ["info", "Bantuan", function () { go("bantuan"); }],
-    ];
-    var wrap = h("div", { class: "sect" },
-      h("div", { class: "sect-h" }, "Aksi Cepat"));
-    wrap.appendChild(h("div", { class: "quick" }, items.map(function (it) {
-      var b = h("button", { type: "button" }, h("div", { class: "ic" }, icon(it[0])), h("div", { class: "lb" }, it[1]));
-      b.addEventListener("click", function () { tap(); it[2](); });
-      return b;
-    })));
-    return wrap;
-  }
+
   function kv(k, v) { return h("div", { class: "kv" }, h("span", null, k), h("span", null, v)); }
   function cd(end) { var s = h("b", null, dur(end - nowMs())); s.dataset.end = end; s.className = "cd"; return s; }
   function badge(t, kind) { return h("span", { class: "badge " + (kind || "") }, t); }
@@ -278,7 +321,16 @@
   // ------------------------------------------------------------ tab: BERANDA
   function viewHome() {
     var m = S.me, r = m.rental, out = [];
-    out.push(topbar(), banner(), balanceCard(), trustRow(), quickActions());
+    // susunan LinkAja: hero berwarna -> panel putih (aksi cepat -> grid -> banner)
+    var panel = h("div", { class: "sheet" });
+    panel.appendChild(acts());
+    panel.appendChild(h("div", { class: "sec-h" }, h("span", null, "Layanan"),
+      (function () { var b = h("button", { class: "more", type: "button" }, "Semua"); b.addEventListener("click", function () { tap(); go("bantuan"); }); return b; })()));
+    panel.appendChild(gridLayanan());
+    panel.appendChild(h("div", { class: "sec-h" }, h("span", null, "Promo & Info")));
+    panel.appendChild(carousel());
+    panel.appendChild(trustRow());
+    out.push(hero(), panel);
 
     if (!r) {
       out.push(card("Belum ada sewa", "info",
@@ -296,7 +348,7 @@
     if (r.pausedNoAcc) notes.push(h("p", null, badge("Menunggu akun pengganti", "warn")));
     if (r.cooldownUntil) notes.push(h("p", null, badge("Akun istirahat sementara", "warn")));
 
-    var toggle = h("button", { class: "btn " + (r.running ? "danger-outline" : "ok") },
+    var toggle = h("button", { class: "btn " + (r.running ? "bad" : "") },
       icon(r.running ? "stop" : "play"), r.running ? "Hentikan Siaran" : "Mulai Siaran");
     toggle.addEventListener("click", function () {
       act(toggle, function () {
@@ -321,7 +373,7 @@
       h("div", { class: "btns" }, toggle)));
 
     out.push(card("Statistik", "chart",
-      h("div", { class: "stats" },
+      h("div", { class: "stats", style: "margin-top:2px" },
         h("div", { class: "stat" }, h("b", null, num(r.round || 0)), h("span", null, "Putaran")),
         h("div", { class: "stat" }, h("b", null, num(r.groups || 0)), h("span", null, "Grup")),
         h("div", { class: "stat ok" }, h("b", null, num((r.stats && r.stats.sent) || 0)), h("span", null, "Terkirim")),
@@ -337,11 +389,11 @@
   function viewTeks() {
     var m = S.me, r = m.rental, c = m.cfg;
     if (!r) {
-      return [topbar(), card("Perlu sewa aktif", "info",
+      return [hero(), card("Perlu sewa aktif", "info",
         h("p", { class: "muted" }, "Anda perlu sewa aktif untuk mengisi teks promosi."),
         (function () { var b = h("button", { class: "btn" }, "Sewa Sekarang"); b.addEventListener("click", function () { go("sewa"); }); return h("div", { class: "btns" }, b); })())];
     }
-    var out = [topbar(),
+    var out = [hero(),
       card("Teks Promosi", "teks", "MAKS " + c.maxTeks,
         h("p", { class: "muted", style: "margin:0" }, "Teks dikirim bergantian tiap putaran. Perubahan berlaku mulai putaran berikutnya."),
         r.plan === "standar" ? h("p", { class: "tiny", style: "margin:8px 0 0" }, "Paket Standar menambahkan watermark otomatis.") : null)];
@@ -422,7 +474,7 @@
   }
   function viewSewa() {
     var m = S.me;
-    var out = [topbar(), balanceCard(), trustRow()];
+    var out = [hero(), balanceCard(), trustRow()];
     out.push(card("Pilih Paket", "sewa", m.rental ? "PERPANJANG" : null,
       m.rental ? h("p", { class: "tiny", style: "margin:0 0 10px" }, "Anda sudah punya sewa aktif — pembelian menambah masa sewa.") : null));
 
@@ -447,7 +499,7 @@
 
   // ------------------------------------------------------------ tab: ROLE (beli role ubot)
   function viewRole() {
-    var out = [topbar(), balanceCard(), trustRow()];
+    var out = [hero(), balanceCard(), trustRow()];
     var list = S.roles || [];
     if (!list.length) {
       out.push(card("Beli Role", "role",
@@ -456,7 +508,7 @@
       if (!S.roles) {
         api("role.list").then(function (j) { S.roles = j.items || []; render(); }).catch(function (e) {
           S.roles = [];
-          out = [topbar(), balanceCard(), card("Beli Role", "role", h("p", { class: "muted" }, e.message))];
+          out = [hero(), balanceCard(), card("Beli Role", "role", h("p", { class: "muted" }, e.message))];
         });
       }
       return out;
@@ -500,10 +552,35 @@
     return out;
   }
 
+  // ------------------------------------------------------------ tab: ATURAN
+  function viewAturan() {
+    var out = [hero()];
+    var panel = h("div", { class: "sheet" });
+    panel.appendChild(card("Aturan Layanan", "doc",
+      h("p", { class: "muted", style: "margin:0 0 12px" }, "Pelanggaran berikut membuat akun diblokir otomatis tanpa pengembalian dana."),
+      h("div", { class: "kv" }, h("span", null, "Perjudian / togel / slot"), h("span", { style: "color:var(--bad)" }, "Dilarang")),
+      h("div", { class: "kv" }, h("span", null, "Pornografi / konten dewasa"), h("span", { style: "color:var(--bad)" }, "Dilarang")),
+      h("div", { class: "kv" }, h("span", null, "Penipuan / phishing"), h("span", { style: "color:var(--bad)" }, "Dilarang")),
+      h("div", { class: "kv" }, h("span", null, "Narkoba / barang ilegal"), h("span", { style: "color:var(--bad)" }, "Dilarang")),
+      h("div", { class: "kv" }, h("span", null, "Jual akun / data pribadi"), h("span", { style: "color:var(--bad)" }, "Dilarang")),
+      h("div", { class: "kv" }, h("span", null, "Mengakali filter kata"), h("span", { style: "color:var(--bad)" }, "Dilarang"))));
+    panel.appendChild(card("Sanksi", "shield",
+      h("p", { class: "muted", style: "margin:0 0 12px" }, "Setiap pelanggaran dicatat. Total bobot pelanggaran mencapai batas, akun otomatis diblokir."),
+      h("div", { class: "kv" }, h("span", null, "Pelanggaran ringan"), h("span", null, "1 poin")),
+      h("div", { class: "kv" }, h("span", null, "Pelanggaran sedang"), h("span", null, "2 poin")),
+      h("div", { class: "kv" }, h("span", null, "Pelanggaran berat"), h("span", null, "3 poin (langsung blokir)")),
+      h("p", { class: "tiny", style: "margin:12px 0 0" }, "Blokir bisa permanen atau sementara tergantung keputusan admin. Ajukan banding lewat chat bot.")));
+    var b = h("button", { class: "btn sec", type: "button" }, "Kembali");
+    b.addEventListener("click", function () { tap(); go("home"); });
+    panel.appendChild(b);
+    out.push(panel);
+    return out;
+  }
+
   // ------------------------------------------------------------ tab: BANTUAN
   function viewBantuan() {
     var m = S.me;
-    return [topbar(),
+    return [hero(),
       card("Cara Pakai", "info",
         h("ol", { style: "margin:0;padding-left:20px;line-height:2;font-size:13.5px" },
           h("li", null, "Top Up saldo lewat QRIS (KiPay). Saldo masuk otomatis."),
@@ -578,7 +655,7 @@
   }
   function viewSaldo() {
     var m = S.me, c = m.cfg;
-    var out = [topbar()];
+    var out = [hero()];
     out.push(h("div", { class: "balance" }, h("div", { class: "lbl" }, "Saldo Anda"), h("div", { class: "val" }, rp(m.saldo))));
 
     if (S.dep) out.push(depositCard());
@@ -645,14 +722,27 @@
 
   // ------------------------------------------------------------ kerangka
   var TABS = [["home", "Beranda"], ["teks", "Teks"], ["sewa", "Sewa"], ["role", "Role"], ["saldo", "Saldo"]];
+  // urutan: Beranda · Teks · [Sewa = tombol tengah] · Role · Saldo
   var TAB_ICON = { home: "home", teks: "teks", sewa: "sewa", role: "role", saldo: "saldo" };
   function go(t) { S.tab = t; if (t === "saldo") S.hist = null; render(); window.scrollTo(0, 0); }
   function render() {
     if (!S.me) return;
     var body = S.tab === "teks" ? viewTeks() : S.tab === "sewa" ? viewSewa() : S.tab === "role" ? viewRole()
-      : S.tab === "saldo" ? viewSaldo() : S.tab === "bantuan" ? viewBantuan() : viewHome();
+      : S.tab === "saldo" ? viewSaldo() : S.tab === "bantuan" ? viewBantuan()
+      : S.tab === "aturan" ? viewAturan() : viewHome();
     var nav = h("div", { class: "nav" });
-    TABS.forEach(function (t) {
+    TABS.forEach(function (t, i) {
+      // tombol tengah (indeks 2) dibuat menonjol seperti LinkAja
+      if (i === 2) {
+        var mid = h("button", { class: "mid" + (S.tab === t[0] ? " on" : ""), type: "button", "aria-label": t[1] });
+        var fab = h("div", { class: "fab" });
+        fab.innerHTML = I[TAB_ICON[t[0]]] || "";
+        mid.appendChild(fab);
+        mid.appendChild(h("div", { class: "lb2" }, t[1]));
+        mid.addEventListener("click", function () { tap(); go(t[0]); });
+        nav.appendChild(mid);
+        return;
+      }
       var b = h("button", { class: S.tab === t[0] ? "on" : "", "aria-label": t[1], "aria-current": S.tab === t[0] ? "page" : null });
       b.innerHTML = I[TAB_ICON[t[0]]] || "";
       b.appendChild(document.createTextNode(t[1]));
@@ -668,6 +758,65 @@
     for (var i = 0; i < els.length; i++) els[i].textContent = dur(Number(els[i].dataset.end) - nowMs());
   }
 
+  // ============================================================ PENJAGA DEVTOOLS
+  // PENTING — batas kemampuan (jangan menipu diri sendiri):
+  //   Browser TIDAK bisa mencegah orang membuka DevTools. Yang bisa dilakukan:
+  //   1. mendeteksi DevTools terbuka lalu menutupi konten (menaikkan biaya usaha),
+  //   2. mempersulit pemakaian console & menu klik-kanan,
+  //   3. memastikan TIDAK ADA rahasia di sisi klien (ini yang sebenarnya penting).
+  //   Karena itu alamat server bot, token, dan kata sandi TIDAK pernah dikirim ke
+  //   browser — semua lewat proxy Worker. Jadi walau DevTools dibuka, tidak ada
+  //   yang bisa dicuri. Penjaga ini hanya lapisan tambahan, bukan jaminan.
+  function guardDevtools() {
+    var aktif = !(S.me && S.me.cfg && S.me.cfg.devtoolsGuard === false);
+    if (!aktif) return;
+
+    // 1. klik kanan & beberapa pintasan diperhalus
+    document.addEventListener("contextmenu", function (e) { e.preventDefault(); }, { passive: false });
+    document.addEventListener("keydown", function (e) {
+      var k = (e.key || "").toLowerCase();
+      var blokir =
+        e.key === "F12" ||
+        (e.ctrlKey && e.shiftKey && (k === "i" || k === "j" || k === "c")) ||
+        (e.metaKey && e.altKey && (k === "i" || k === "j" || k === "c")) ||
+        (e.ctrlKey && k === "u"); // lihat sumber
+      if (blokir) { e.preventDefault(); e.stopPropagation(); return false; }
+    }, true);
+
+    // 2. deteksi ukuran jendela (cara paling andal tanpa merusak performa)
+    var note = h("div", { class: "guard-note" },
+      h("div", null,
+        h("div", { style: "font-size:34px;margin-bottom:12px" }, "🔒"),
+        h("div", { style: "font-weight:750;margin-bottom:6px" }, "Tutup alat pengembang"),
+        h("div", { class: "tiny" }, "Halaman ini tidak bisa ditampilkan saat alat pengembang terbuka.")));
+
+    var ambang = 170; // selisih lebar/tinggi yang menandakan panel terbuka
+    var terakhir = false;
+    function cek() {
+      var lebar = window.outerWidth - window.innerWidth;
+      var tinggi = window.outerHeight - window.innerHeight;
+      var terbuka = lebar > ambang || tinggi > ambang;
+      if (terbuka !== terakhir) {
+        terakhir = terbuka;
+        document.documentElement.classList.toggle("guard-blur", terbuka);
+        if (terbuka) { try { document.body.appendChild(note); } catch (e) {} }
+        else { try { if (note.parentNode) note.parentNode.removeChild(note); } catch (e) {} }
+      }
+    }
+    setInterval(cek, 800);
+    cek();
+
+    // 3. console: bersihkan berkala supaya tidak nyaman dipakai untuk mengintip
+    try {
+      var diam = function () {};
+      setInterval(function () {
+        try { console.clear(); } catch (e) {}
+      }, 3000);
+      // jangan hapus console sepenuhnya (bisa merusak debugging wajar & ekstensi)
+      void diam;
+    } catch (e) {}
+  }
+
   // ------------------------------------------------------------ mulai
   if (tg) {
     try { tg.ready(); tg.expand(); if (tg.enableClosingConfirmation) tg.enableClosingConfirmation(); } catch (e) {}
@@ -678,6 +827,7 @@
     return;
   }
   load();
+  guardDevtools();
   setInterval(tick, 1000);
   setInterval(function () { if (!document.hidden && S.me) load(true); }, 15000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden && S.me) load(true); });
