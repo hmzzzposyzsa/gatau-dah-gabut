@@ -1,0 +1,16 @@
+# Konfigurasi Cloudflare **WORKERS** (Workers with static assets).
+# Pakai file ini HANYA kalau project Cloudflare kamu bertipe Worker, bukan Pages.
+#
+#   npx wrangler deploy --config wrangler.worker.toml
+#
+# Mode ini menyajikan public/ sebagai aset statis + worker/index.js sebagai
+# satu-satunya script (isinya sama dengan Pages Functions di folder functions/).
+# Dengan begini "Variables and Secrets" bisa diisi, karena Worker punya script
+# (Worker yang hanya berisi aset statis tidak bisa diberi variable).
+name = "ubot-miniapp"
+main = "worker/index.js"
+compatibility_date = "2024-12-13"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"

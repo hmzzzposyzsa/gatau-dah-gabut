@@ -18,6 +18,17 @@ DEPLOY.md                   panduan deploy lengkap
 KONTRAK_API.md              titik sambung dengan paket bot
 ```
 
+## Dua mode deploy (pilih satu)
+
+| | **Pages** (disarankan) | **Workers** |
+|---|---|---|
+| Config | `wrangler.toml` | `wrangler.worker.toml` |
+| Kode server | `functions/` | `worker/index.js` |
+| Build command di dashboard | **kosongkan** | `npx wrangler deploy --config wrangler.worker.toml` |
+| Output directory | `public` | — |
+
+Keduanya sudah diuji dan memberi hasil sama (`/`, `/admin`, `/p/<rahasia>`, `/api/app/*`, `/api/admin/*`).
+
 ## Deploy cepat
 
 ```bash

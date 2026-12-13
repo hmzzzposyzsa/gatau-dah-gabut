@@ -2,12 +2,13 @@
   "name": "ubot-miniapp",
   "version": "1.0.0",
   "private": true,
-  "description": "Mini App Telegram + Konsol Admin UBOT (Cloudflare Pages)",
+  "description": "Mini App Telegram + Konsol Admin UBOT (Cloudflare Pages / Workers)",
   "scripts": {
     "dev": "wrangler pages dev public",
+    "dev:worker": "wrangler dev --config wrangler.worker.toml",
     "deploy": "wrangler pages deploy public --project-name ubot-miniapp",
-    "login": "wrangler login",
-    "deploy:dry": "wrangler pages deploy public --project-name ubot-miniapp --dry-run"
+    "deploy:worker": "wrangler deploy --config wrangler.worker.toml",
+    "login": "wrangler login"
   },
   "devDependencies": {
     "wrangler": "^4.17.1"
@@ -15,8 +16,5 @@
   "type": "module",
   "cloudflare": {
     "pages_build_output_dir": "public"
-  },
-  "dependencies": {
-    "@cloudflare/workerd-windows-64": "^1.20261210.1"
   }
 }

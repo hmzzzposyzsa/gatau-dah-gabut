@@ -36,40 +36,71 @@ di domainnya sendiri; Pages Function yang meneruskan ke bot memakai `BOT_API_ORI
 
 ---
 
-## ⚠️ BACA DULU — ini PAGES, bukan WORKERS
+## ⚠️ BACA DULU — pilih mode project dengan benar
 
-Kalau build gagal dengan pesan:
+Repo ini bisa dipakai untuk **dua tipe project Cloudflare**. Pilih SATU, jangan campur.
+
+| | **A. Cloudflare PAGES** (disarankan) | **B. Cloudflare WORKERS** |
+|---|---|---|
+| Config | `wrangler.toml` | `wrangler.worker.toml` |
+| Kode server | folder `functions/` (otomatis) | `worker/index.js` (sudah disiapkan) |
+| Build command | **kosongkan** | `npx wrangler deploy --config wrangler.worker.toml` |
+| Output directory | `public` | — (diatur di `wrangler.worker.toml`) |
+| Bisa isi Variables? | ✅ ya | ✅ ya |
+
+### Kalau build gagal seperti ini
 
 ```
 X [ERROR] Missing entry-point to Worker script or to assets directory
-Failed: error occurred while running deploy command
 ```
 
-artinya project Cloudflare yang Anda buat adalah **Worker** (Workers Builds), bukan **Pages**.
-Project ini memakai **Pages Functions** (folder `functions/`), yang **hanya jalan di Pages**.
+Project dibuat sebagai **Worker** tetapi tidak ada `main`. Penyebab: build command masih
+`npx wrangler deploy` dan `wrangler.worker.toml` belum dipakai.
 
-Ciri lain di layar: ada kartu **"Worker Previews"**, dan log berisi
-`Executing user deploy command: npx wrangler deploy`.
+### Kalau muncul ini
 
-**Perbaikan:** hapus project Worker itu, lalu buat **Pages**:
+```
+▲ [WARNING] It seems that you have run `wrangler deploy` on a Pages project,
+  `wrangler pages deploy` should be used instead.
+```
+
+Project-nya **Pages**, tapi build command memakai perintah Worker. Dua pilihan:
+kosongkan build command (mode A), atau pakai `--config wrangler.worker.toml` (mode B).
+
+### Kalau muncul ini
+
+```
+Variables cannot be added to a Worker that only has static assets.
+```
+
+Project Worker-nya **tidak punya script** — hanya aset statis. Itu karena `main` belum diisi.
+Pakai `wrangler.worker.toml` (mode B) yang sudah menunjuk `worker/index.js`, atau pindah ke Pages (mode A).
+
+---
+
+### A. Membuat project PAGES (paling gampang, tanpa dependency)
 
 1. Cloudflare Dashboard → **Workers & Pages** → **Create**
-2. Pilih tab **Pages** (bukan Workers) → **Connect to Git**
-3. Pilih repo → **Begin setup**
-4. Isi persis:
-   - **Project name** → `ubot-miniapp` (atau bebas)
-   - **Production branch** → `main`
+2. Pilih tab **Pages** → **Connect to Git** → pilih repo ini
+3. Isi:
    - **Framework preset** → `None`
-   - **Build command** → **kosongkan** (jangan diisi apa pun)
+   - **Build command** → **kosongkan**
    - **Build output directory** → `public`
-5. **Save and Deploy**
+4. **Save and Deploy**
 
-> Jangan isi Build command dengan `npx wrangler deploy`. Itu perintah **Worker**.
-> Untuk Pages, biarkan kosong — Cloudflare otomatis mengunggah `public/` dan `functions/`.
->
-> File `wrangler.toml` di repo ini sudah menandai project sebagai Pages
-> (`pages_build_output_dir = "public"`), jadi `npx wrangler pages deploy` juga jalan
-> tanpa argumen folder.
+### B. Membuat project WORKERS (kalau memang mau Worker)
+
+1. Cloudflare Dashboard → **Workers & Pages** → **Create** → **Worker**
+2. Hubungkan ke Git (repo ini)
+3. Isi **Deploy command**:
+   ```
+   npx wrangler deploy --config wrangler.worker.toml
+   ```
+4. **Deploy**
+
+> Mode B memakai `worker/index.js` yang isinya sama dengan Pages Functions di `functions/`,
+> digabung jadi satu modul + penyajian aset `public/`. Diuji: semua route (`/`, `/admin`,
+> `/p/<rahasia>`, `/api/app/*`, `/api/admin/*`) jalan sama seperti mode Pages.
 
 ---
 
@@ -236,8 +267,10 @@ Halaman admin juga memakai CSP sendiri (`frame-ancestors 'none'`, `script-src 's
 | "Konsol admin belum diaktifkan" | `sewa.webapp_admin_pass` kosong |
 | Saldo tidak bertambah | `kipay.webhook_secret` salah / URL webhook salah. Cek log bot: `[kipay] webhook ditolak: ...` |
 | Tampilan lama setelah update | deploy ulang; di Telegram tutup lalu buka Mini App lagi |
-| `Missing entry-point to Worker script` | Project dibuat sebagai **Worker**, bukan **Pages**. Lihat bagian "BACA DULU" di atas |
-| `Executing user deploy command: npx wrangler deploy` di log | Build command salah (itu untuk Worker). Kosongkan Build command, isi Build output directory = `public` |
+| `Missing entry-point to Worker script` | Worker tanpa `main`. Pakai `wrangler.worker.toml` (mode B) atau pindah ke Pages (mode A) |
+| `wrangler deploy on a Pages project` | Build command salah untuk Pages. Kosongkan (mode A) atau tambah `--config wrangler.worker.toml` (mode B) |
+| `Variables cannot be added to a Worker that only has static assets` | Worker tanpa script. Pakai mode B (`main = worker/index.js`) |
+| `Executing user deploy command: npx wrangler deploy` di log | Build command masih perintah Worker generik — lihat tabel mode di atas |
 | Halaman 404 di semua path | Build output directory belum `public` |
 
 ## Apa yang TIDAK ada di paket ini (memang sengaja)
