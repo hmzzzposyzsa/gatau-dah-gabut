@@ -10,7 +10,7 @@ import { out, forward, passThrough, readJson } from "../_lib/proxy.js";
 
 const ALLOWED = new Set([
   "me", "dep.create", "dep.get", "dep.status", "dep.cancel", "rent.buy", "txt.set", "txt.del",
-  "bc.start", "bc.stop", "hist", "ubot.stop", "launch",
+  "bc.start", "bc.stop", "hist", "ubot.stop", "launch", "foto.info", "foto.del", "role.list", "role.buy",
 ]);
 
 export async function onRequest({ request, env, params }) {

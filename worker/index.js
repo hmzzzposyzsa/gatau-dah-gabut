@@ -34,7 +34,7 @@ const MAX_BODY_UPLOAD = 300 * 1024;
 
 const APP_ACTIONS = new Set([
   "me", "dep.create", "dep.get", "dep.status", "dep.cancel", "rent.buy", "txt.set", "txt.del",
-  "bc.start", "bc.stop", "hist", "ubot.stop", "launch",
+  "bc.start", "bc.stop", "hist", "ubot.stop", "launch", "foto.info", "foto.del", "role.list", "role.buy",
 ]);
 const ADMIN_ACTIONS = new Set([
   "adm.login", "adm.dash", "adm.dep.list", "adm.dep.act", "adm.rent.list", "adm.rent.stop",
