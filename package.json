@@ -4,17 +4,14 @@
   "private": true,
   "description": "Mini App Telegram + Konsol Admin UBOT (Cloudflare Pages / Workers)",
   "scripts": {
-    "dev": "wrangler pages dev public",
-    "dev:worker": "wrangler dev --config wrangler.worker.toml",
-    "deploy": "wrangler pages deploy public --project-name gatau-dah-gabut",
-    "deploy:worker": "wrangler deploy --config wrangler.worker.toml",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "dev:pages": "wrangler pages dev public",
+    "deploy:pages": "wrangler pages deploy public --project-name gatau-dah-gabut --config wrangler.pages.toml",
     "login": "wrangler login"
   },
   "devDependencies": {
     "wrangler": "^4.17.1"
   },
-  "type": "module",
-  "cloudflare": {
-    "pages_build_output_dir": "public"
-  }
+  "type": "module"
 }

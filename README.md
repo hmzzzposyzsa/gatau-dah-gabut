@@ -13,6 +13,9 @@ functions/
   api/admin/[[path]].js     proxy /api/admin/* -> API bot (konsol admin, pakai token)
   api/_lib/proxy.js         helper bersama
   p/[[path]].js             sajikan konsol admin di PATH RAHASIA (ADMIN_PATH)
+worker/index.js             entry point WORKER (gabungan semua API + aset)
+wrangler.toml               config WORKER (default, dipakai `npx wrangler deploy`)
+wrangler.pages.toml         config PAGES (alternatif)
 package.json                skrip deploy (wrangler)
 DEPLOY.md                   panduan deploy lengkap
 KONTRAK_API.md              titik sambung dengan paket bot
@@ -20,20 +23,20 @@ KONTRAK_API.md              titik sambung dengan paket bot
 
 ## Dua mode deploy (pilih satu)
 
-| | **Pages** (disarankan) | **Workers** |
+| | **Workers** (default) | **Pages** |
 |---|---|---|
-| Config | `wrangler.toml` | `wrangler.worker.toml` |
-| Kode server | `functions/` | `worker/index.js` |
-| Build command di dashboard | **kosongkan** | `npx wrangler deploy --config wrangler.worker.toml` |
-| Output directory | `public` | — |
+| Config | `wrangler.toml` | `wrangler.pages.toml` |
+| Kode server | `worker/index.js` | `functions/` |
+| Deploy command | `npx wrangler deploy` | kosongkan |
+| Output directory | — | `public` |
 
 Keduanya sudah diuji dan memberi hasil sama (`/`, `/admin`, `/p/<rahasia>`, `/api/app/*`, `/api/admin/*`).
 
-## Deploy cepat
+## Deploy cepat (Workers)
 
 ```bash
 npx wrangler login
-npx wrangler pages deploy public --project-name gatau-dah-gabut
+npx wrangler deploy          # memakai wrangler.toml (main = worker/index.js)
 ```
 
 Environment yang wajib diisi di Cloudflare Pages (Settings > Variables and Secrets):

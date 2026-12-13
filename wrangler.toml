@@ -1,13 +1,22 @@
-# Konfigurasi Cloudflare **PAGES** (bukan Worker).
-# Dengan file ini, `wrangler pages deploy` tidak perlu argumen folder lagi.
+# ============================================================================
+#  Konfigurasi Cloudflare WORKERS (Workers with static assets).
 #
-# PENTING: project ini adalah Cloudflare PAGES, bukan Workers.
-# Kalau di dashboard Anda membuat "Worker", build akan gagal dengan
-#   X [ERROR] Missing entry-point to Worker script or to assets directory
-# karena Pages Functions (folder functions/) hanya jalan di Pages.
+#  File ini bernama "wrangler.toml" (nama default), jadi perintah standar
+#  `npx wrangler deploy` LANGSUNG memakainya tanpa flag tambahan.
+#
+#  Isinya:
+#    - worker/index.js  -> satu-satunya script (gabungan semua API + admin)
+#    - ./public         -> aset statis (Mini App + konsol admin)
+#
+#  Deploy:  npx wrangler deploy
+#  Dev:     npx wrangler dev
+#
+#  Kalau mau pakai Cloudflare PAGES (bukan Worker), lihat wrangler.pages.toml.
+# ============================================================================
 name = "gatau-dah-gabut"
-pages_build_output_dir = "public"
+main = "worker/index.js"
 compatibility_date = "2024-12-13"
 
-# Catatan: JANGAN tambahkan "main" di sini. "main" hanya untuk Worker.
-# Folder functions/ otomatis menjadi Pages Functions saat deploy Pages.
+[assets]
+directory = "./public"
+binding = "ASSETS"
