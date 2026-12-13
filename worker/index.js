@@ -119,13 +119,25 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    // ---- diagnosa
+    // ---- diagnosa: laporkan APA YANG TERJADI, jangan sembunyikan penyebabnya
     if (path === "/api/app/health") {
       if (request.method !== "GET") return out(405, { ok: false, error: "Metode tidak diizinkan" });
+      const origin = originOf(env);
+      if (!origin) return out(500, { ok: false, error: "BOT_API_ORIGIN belum diatur di Worker ini.", fix: "Settings > Variables and Secrets > tambah BOT_API_ORIGIN = https://domain-api-bot-anda" });
       const r = await forward(env, "/health", { method: "GET", timeout: 9000 });
-      let ok = false;
-      try { ok = JSON.parse(r.text).ok === true; } catch (_) {}
-      return out(r.status === 200 && ok ? 200 : 502, { ok: r.status === 200 && ok, bot: r.status });
+      let body = null;
+      try { body = JSON.parse(r.text); } catch (_) {}
+      const botOk = r.status === 200 && body && body.ok === true;
+      if (botOk) return out(200, { ok: true, bot: 200, gateway: body.gateway || "-", origin });
+
+      // gagal: tampilkan status + cuplikan jawaban bot supaya bisa didiagnosa
+      const snippet = String(r.text || "").slice(0, 200);
+      let hint = "Bot menjawab tetapi bukan JSON health yang diharapkan.";
+      if (r.status === 502) hint = "Bot tidak bisa dihubungi dari Cloudflare. Cek tunnel/reverse proxy + pastikan bot hidup.";
+      else if (r.status === 404) hint = "Domain benar tetapi path /health tidak ada. Pastikan yang diarahkan ke port webhook bot (3006), bukan ke aplikasi lain.";
+      else if (r.status === 405) hint = "Bot menerima permintaan tetapi metodenya salah (versi bot lama). Update paket bot lalu restart.";
+      else if (r.status >= 500) hint = "Bot error saat menangani /health. Cek log console bot di Pterodactyl.";
+      return out(502, { ok: false, bot: r.status, origin, hint, answer: snippet });
     }
 
     // ---- API
