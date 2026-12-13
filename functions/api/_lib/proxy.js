@@ -16,16 +16,24 @@ export function originOf(env) {
   return /^https?:\/\/[^\s/]+/i.test(o) ? o : "";
 }
 
-// meneruskan POST JSON ke bot; mengembalikan { status, text }
-export async function forward(env, path, { initData, adminToken, body, timeout = 22000 }) {
+// meneruskan permintaan ke bot; mengembalikan { status, text }
+// method: "POST" (bawaan) untuk API, "GET" untuk /health (bot hanya menerima GET di situ).
+export async function forward(env, path, { initData, adminToken, body, timeout = 22000, method = "POST" } = {}) {
   const origin = originOf(env);
   if (!origin) return { status: 500, text: JSON.stringify({ ok: false, error: "BOT_API_ORIGIN belum diatur di Cloudflare Pages." }) };
-  const headers = { "Content-Type": "application/json" };
+  const headers = {};
   if (initData) headers["X-Telegram-Init-Data"] = initData;
   if (adminToken) headers["X-Admin-Token"] = adminToken;
   if (env.PROXY_SECRET) headers["X-Proxy-Secret"] = String(env.PROXY_SECRET);
+  const isGet = String(method).toUpperCase() === "GET";
+  if (!isGet) headers["Content-Type"] = "application/json";
   try {
-    const res = await fetch(origin + path, { method: "POST", headers, body: body == null ? "{}" : body, signal: AbortSignal.timeout(timeout) });
+    const res = await fetch(origin + path, {
+      method: isGet ? "GET" : "POST",
+      headers,
+      body: isGet ? undefined : (body == null ? "{}" : body),
+      signal: AbortSignal.timeout(timeout),
+    });
     const text = await res.text();
     return { status: res.status, text };
   } catch (e) {

@@ -17,7 +17,8 @@ export async function onRequest({ request, env, params }) {
   const action = Array.isArray(params.path) ? params.path.join("/") : String(params.path || "");
 
   if (action === "health" && request.method === "GET") {
-    const r = await forward(env, "/health", { body: "{}", timeout: 9000 });
+    // bot melayani GET /health (bukan POST) -> teruskan sebagai GET
+    const r = await forward(env, "/health", { method: "GET", timeout: 9000 });
     let ok = false;
     try { ok = JSON.parse(r.text).ok === true; } catch (_) {}
     return out(r.status === 200 && ok ? 200 : 502, { ok: r.status === 200 && ok, bot: r.status });

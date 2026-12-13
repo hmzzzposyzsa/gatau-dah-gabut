@@ -36,6 +36,43 @@ di domainnya sendiri; Pages Function yang meneruskan ke bot memakai `BOT_API_ORI
 
 ---
 
+## ⚠️ BACA DULU — ini PAGES, bukan WORKERS
+
+Kalau build gagal dengan pesan:
+
+```
+X [ERROR] Missing entry-point to Worker script or to assets directory
+Failed: error occurred while running deploy command
+```
+
+artinya project Cloudflare yang Anda buat adalah **Worker** (Workers Builds), bukan **Pages**.
+Project ini memakai **Pages Functions** (folder `functions/`), yang **hanya jalan di Pages**.
+
+Ciri lain di layar: ada kartu **"Worker Previews"**, dan log berisi
+`Executing user deploy command: npx wrangler deploy`.
+
+**Perbaikan:** hapus project Worker itu, lalu buat **Pages**:
+
+1. Cloudflare Dashboard → **Workers & Pages** → **Create**
+2. Pilih tab **Pages** (bukan Workers) → **Connect to Git**
+3. Pilih repo → **Begin setup**
+4. Isi persis:
+   - **Project name** → `ubot-miniapp` (atau bebas)
+   - **Production branch** → `main`
+   - **Framework preset** → `None`
+   - **Build command** → **kosongkan** (jangan diisi apa pun)
+   - **Build output directory** → `public`
+5. **Save and Deploy**
+
+> Jangan isi Build command dengan `npx wrangler deploy`. Itu perintah **Worker**.
+> Untuk Pages, biarkan kosong — Cloudflare otomatis mengunggah `public/` dan `functions/`.
+>
+> File `wrangler.toml` di repo ini sudah menandai project sebagai Pages
+> (`pages_build_output_dir = "public"`), jadi `npx wrangler pages deploy` juga jalan
+> tanpa argumen folder.
+
+---
+
 ## 1. Siapkan alamat HTTPS untuk API bot
 
 Bot melayani API di port webhook-nya (bawaan `3006`, path `/api/app/...` dan `/api/admin/...`).
@@ -199,6 +236,9 @@ Halaman admin juga memakai CSP sendiri (`frame-ancestors 'none'`, `script-src 's
 | "Konsol admin belum diaktifkan" | `sewa.webapp_admin_pass` kosong |
 | Saldo tidak bertambah | `kipay.webhook_secret` salah / URL webhook salah. Cek log bot: `[kipay] webhook ditolak: ...` |
 | Tampilan lama setelah update | deploy ulang; di Telegram tutup lalu buka Mini App lagi |
+| `Missing entry-point to Worker script` | Project dibuat sebagai **Worker**, bukan **Pages**. Lihat bagian "BACA DULU" di atas |
+| `Executing user deploy command: npx wrangler deploy` di log | Build command salah (itu untuk Worker). Kosongkan Build command, isi Build output directory = `public` |
+| Halaman 404 di semua path | Build output directory belum `public` |
 
 ## Apa yang TIDAK ada di paket ini (memang sengaja)
 
