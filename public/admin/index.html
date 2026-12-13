@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b1220">
+<title>Konsol Admin</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<div id="login" class="wrap" hidden>
+  <form id="login-form" class="panel login">
+    <div class="logo">🛡️</div>
+    <h1>Konsol Admin</h1>
+    <p class="hint">Masuk dengan kata sandi admin. Halaman ini tidak bisa dibuka dari dalam Telegram.</p>
+    <label>Kata sandi
+      <span class="pw">
+        <input type="password" id="pass" autocomplete="current-password" required minlength="4" placeholder="••••••••">
+        <button type="button" id="pw-toggle" aria-label="Tampilkan kata sandi">👁</button>
+      </span>
+    </label>
+    <button class="btn" type="submit" id="login-btn">Masuk</button>
+    <p id="login-err" class="err" hidden></p>
+  </form>
+</div>
+
+<div id="console" class="wrap" hidden>
+  <header class="top">
+    <div class="brand"><span class="logo-sm">🛡️</span><b id="brand-name">Admin</b></div>
+    <div class="top-actions">
+      <button class="btn ghost sm" id="refresh">↻ Refresh</button>
+      <button class="btn ghost sm" id="logout">Keluar</button>
+    </div>
+  </header>
+
+  <div class="tabs-wrap"><nav class="tabs" id="tabs">
+    <button data-tab="dash" class="on">Ringkasan</button>
+    <button data-tab="rent">Sewa</button>
+    <button data-tab="dep">Deposit</button>
+    <button data-tab="acc">Akun Stok</button>
+    <button data-tab="user">Pengguna</button>
+    <button data-tab="set">Pengaturan</button>
+    <button data-tab="gw">Gateway</button>
+  </nav></div>
+
+  <main id="view"><div class="loading">Memuat…</div></main>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/admin/admin.js"></script>
+</body>
+</html>
