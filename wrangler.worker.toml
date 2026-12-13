@@ -7,7 +7,7 @@
 # satu-satunya script (isinya sama dengan Pages Functions di folder functions/).
 # Dengan begini "Variables and Secrets" bisa diisi, karena Worker punya script
 # (Worker yang hanya berisi aset statis tidak bisa diberi variable).
-name = "ubot-miniapp"
+name = "gatau-dah-gabut"
 main = "worker/index.js"
 compatibility_date = "2024-12-13"
 

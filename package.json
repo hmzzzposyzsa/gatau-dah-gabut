@@ -1,12 +1,12 @@
 {
-  "name": "ubot-miniapp",
+  "name": "gatau-dah-gabut",
   "version": "1.0.0",
   "private": true,
   "description": "Mini App Telegram + Konsol Admin UBOT (Cloudflare Pages / Workers)",
   "scripts": {
     "dev": "wrangler pages dev public",
     "dev:worker": "wrangler dev --config wrangler.worker.toml",
-    "deploy": "wrangler pages deploy public --project-name ubot-miniapp",
+    "deploy": "wrangler pages deploy public --project-name gatau-dah-gabut",
     "deploy:worker": "wrangler deploy --config wrangler.worker.toml",
     "login": "wrangler login"
   },

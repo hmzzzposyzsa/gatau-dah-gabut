@@ -5,7 +5,7 @@
 # Kalau di dashboard Anda membuat "Worker", build akan gagal dengan
 #   X [ERROR] Missing entry-point to Worker script or to assets directory
 # karena Pages Functions (folder functions/) hanya jalan di Pages.
-name = "ubot-miniapp"
+name = "gatau-dah-gabut"
 pages_build_output_dir = "public"
 compatibility_date = "2024-12-13"
 

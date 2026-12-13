@@ -33,7 +33,7 @@ Keduanya sudah diuji dan memberi hasil sama (`/`, `/admin`, `/p/<rahasia>`, `/ap
 
 ```bash
 npx wrangler login
-npx wrangler pages deploy public --project-name ubot-miniapp
+npx wrangler pages deploy public --project-name gatau-dah-gabut
 ```
 
 Environment yang wajib diisi di Cloudflare Pages (Settings > Variables and Secrets):

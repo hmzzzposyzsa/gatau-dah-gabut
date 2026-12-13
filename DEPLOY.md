@@ -186,7 +186,7 @@ Yang dilakukan server saat webhook masuk:
 
 ```bash
 npx wrangler login
-npx wrangler pages deploy public --project-name ubot-miniapp
+npx wrangler pages deploy public --project-name gatau-dah-gabut
 ```
 
 **Cara B — Git:** push folder ini ke repo, lalu Cloudflare Dashboard -> *Workers & Pages* ->
@@ -206,9 +206,9 @@ Dashboard -> project Pages -> *Settings* -> *Variables and Secrets* (Production)
 Atau lewat CLI:
 
 ```bash
-npx wrangler pages secret put BOT_API_ORIGIN --project-name ubot-miniapp
-npx wrangler pages secret put PROXY_SECRET    --project-name ubot-miniapp
-npx wrangler pages secret put ADMIN_PATH      --project-name ubot-miniapp
+npx wrangler pages secret put BOT_API_ORIGIN --project-name gatau-dah-gabut
+npx wrangler pages secret put PROXY_SECRET    --project-name gatau-dah-gabut
+npx wrangler pages secret put ADMIN_PATH      --project-name gatau-dah-gabut
 ```
 
 **Deploy ulang setelah mengubah variabel** agar berlaku.
