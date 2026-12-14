@@ -115,3 +115,12 @@ code, .mono code { white-space: nowrap; }
 /* ---- tab bar: 9 tab -> dibungkus jadi beberapa baris agar semua terlihat ---- */
 .tabs { flex-wrap: wrap; overflow-x: visible; scroll-snap-type: none; }
 .tabs-wrap::after { display: none; } /* gradasi kanan tidak perlu kalau sudah wrap */
+
+/* ---- banner ---- */
+.banner-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.banner-thumb { width: 96px; height: 56px; border-radius: 8px; object-fit: cover; background: #1b2330; border: 1px solid #24303f; flex: none; }
+.banner-thumb.ph { display: grid; place-items: center; font-size: 10px; color: #6b7787; text-align: center; }
+.banner-meta { flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 2px; }
+.banner-meta b { font-size: 13.5px; color: #e8eef8; }
+.banner-meta span { font-size: 12px; color: #8b98ad; }
+.banner-meta .mono { font-family: ui-monospace, monospace; font-size: 11px; word-break: break-all; }

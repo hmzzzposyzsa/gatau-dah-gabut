@@ -543,6 +543,91 @@
     render(out);
   }
 
+  // ---------------------------------------------------------------- BANNER (bisa banyak)
+  function renderBanner(j) {
+    var values = (j && j.values) || {};
+    var list = Array.isArray(values["sewa_bc.webapp.banner_list"]) ? values["sewa_bc.webapp.banner_list"].slice() : [];
+    state.banner = list;
+    var out = [];
+    out.push(panel(
+      el("h2", { text: "Banner Mini App" }),
+      el("p", { class: "hint", text: "Banner tampil sebagai carousel di Beranda Mini App. Bisa lebih dari satu. Gambar harus https:// (yang http:// ditolak)." })
+    ));
+
+    // daftar banner
+    if (!list.length) {
+      out.push(panel(el("div", { class: "empty", text: "Belum ada banner. Tambahkan di bawah." })));
+    } else {
+      list.forEach(function (b, i) {
+        var prev = el("div", { class: "banner-row" });
+        if (b.gambar) {
+          prev.appendChild(el("img", { class: "banner-thumb", src: b.gambar, alt: b.judul || "banner", loading: "lazy" }));
+        } else {
+          prev.appendChild(el("div", { class: "banner-thumb ph", text: "tanpa gambar" }));
+        }
+        prev.appendChild(el("div", { class: "banner-meta" },
+          el("b", { text: b.judul || "(tanpa judul)" }),
+          el("span", { text: (b.label ? b.label + " · " : "") + (b.teks || "") }),
+          b.url ? el("span", { class: "mono", text: b.url }) : null));
+        var aksi = el("div", { class: "row" });
+        aksi.appendChild(btn("↑", "sm ghost", function () { return moveBanner(i, -1); }));
+        aksi.appendChild(btn("↓", "sm ghost", function () { return moveBanner(i, 1); }));
+        aksi.appendChild(btn("Hapus", "sm danger", function () {
+          if (!confirm("Hapus banner " + (i + 1) + "?")) return;
+          list.splice(i, 1);
+          return simpanBanner(list);
+        }));
+        prev.appendChild(aksi);
+        out.push(panel(prev));
+      });
+    }
+
+    // form tambah
+    var fLabel = el("input", { type: "text", placeholder: "Label kecil (mis. PROMO)" });
+    var fJudul = el("input", { type: "text", placeholder: "Judul banner" });
+    var fTeks = el("input", { type: "text", placeholder: "Satu kalimat penjelas" });
+    var fGambar = el("input", { type: "text", placeholder: "https://... (gambar)" });
+    var fUrl = el("input", { type: "text", placeholder: "https://... (tautan saat ditekan, opsional)" });
+    var bTambah = btn("Tambah Banner", "primary", function () {
+      var b = {
+        label: fLabel.value.trim(),
+        judul: fJudul.value.trim(),
+        teks: fTeks.value.trim(),
+        gambar: fGambar.value.trim(),
+        url: fUrl.value.trim(),
+      };
+      if (!b.judul && !b.gambar) throw new Error("Isi minimal judul atau gambar.");
+      if (b.gambar && !/^https:\/\//i.test(b.gambar)) throw new Error("Gambar harus https://");
+      if (b.url && !/^https?:\/\//i.test(b.url)) throw new Error("Tautan harus http(s)://");
+      if (list.length >= 10) throw new Error("Maksimal 10 banner.");
+      list.push(b);
+      return simpanBanner(list);
+    });
+    out.push(panel(
+      el("h3", { text: "Tambah Banner" }),
+      el("div", { class: "cfggrid" },
+        el("label", { class: "fld" }, el("span", { text: "Label" }), fLabel),
+        el("label", { class: "fld" }, el("span", { text: "Judul" }), fJudul),
+        el("label", { class: "fld" }, el("span", { text: "Teks" }), fTeks),
+        el("label", { class: "fld" }, el("span", { text: "URL gambar (https)" }), fGambar),
+        el("label", { class: "fld" }, el("span", { text: "Tautan (opsional)" }), fUrl)),
+      el("div", { class: "row", style: "margin-top:10px" }, bTambah)));
+    render(out);
+  }
+  function moveBanner(i, d) {
+    var l = state.banner || [];
+    var j = i + d;
+    if (j < 0 || j >= l.length) return Promise.resolve();
+    var t = l[i]; l[i] = l[j]; l[j] = t;
+    return simpanBanner(l);
+  }
+  function simpanBanner(list) {
+    return api("adm.cfg.set", { changes: { "sewa_bc.webapp.banner_list": list } }).then(function () {
+      toast("Banner disimpan", "ok");
+      return loadTab("banner");
+    });
+  }
+
   // ---------------------------------------------------------------- BLOKIR
   function renderBan(j) {
     state.ban = j;
@@ -643,6 +728,7 @@
     },
     set: function () { return api("adm.settings.get").then(renderSet); },
     cfg: function () { return api("adm.cfg.get").then(renderCfg); },
+    banner: function () { return api("adm.cfg.get").then(renderBanner); },
     ban: function () { return api("adm.ban.list", { q: state.banQ || "" }).then(renderBan); },
     gw: function () {
       if (state.dash) return renderGw(state.dash);

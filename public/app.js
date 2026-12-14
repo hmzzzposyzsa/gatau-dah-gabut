@@ -35,6 +35,9 @@
     scan: '<svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M3 12h18"/></svg>',
     arrow: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
     more: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
+    send: '<svg viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.5 18-4-8.5L2 8.5z"/></svg>',
+    pay: '<svg viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5v7A2.5 2.5 0 0 1 18.5 18h-13A2.5 2.5 0 0 1 3 15.5z"/><path d="M3 10.5h18"/><path d="M7 14.5h3.5"/></svg>',
+    "plus-circle": '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
     doc: '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg>',
     shield: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
     wallet: '<svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/><circle cx="16" cy="14" r="1.3"/></svg>',
@@ -207,36 +210,35 @@
     return wrap;
   }
 
-  // ============================================================ AKSI CEPAT (4 ikon bulat)
+  // ============================================================ AKSI CEPAT (kartu menumpuk)
   function acts() {
     var items = [
-      ["wallet", "Isi Saldo", "saldo"],
-      ["sewa", "Sewa BC", "sewa"],
-      ["teks", "Teks Promo", "teks"],
-      ["more", "Semua", "bantuan"],
+      ["plus-circle", "Isi Saldo", function () { go("saldo"); }],
+      ["send", "Kirim", function () { go("pay"); }],
+      ["teks", "Teks Promo", function () { go("teks"); }],
+      ["more", "Semua", function () { go("bantuan"); }],
     ];
-    return h("div", { class: "acts" }, items.map(function (it) {
+    return h("div", { class: "acts-card" }, items.map(function (it) {
       var b = h("button", { type: "button" },
         (function () { var d = h("div", { class: "ic" }); d.innerHTML = I[it[0]] || I.info; return d; })(),
         h("div", { class: "lb" }, it[1]));
-      b.addEventListener("click", function () { tap(); go(it[2]); });
+      b.addEventListener("click", function () { tap(); it[2](); });
       return b;
     }));
   }
 
-  // ============================================================ GRID LAYANAN (4 kolom)
+  // ============================================================ GRID LAYANAN (4x2 polos)
   function gridLayanan() {
     var items = [
       ["teks", "Kelola Teks", "teks"], ["renew", "Perpanjang", "sewa"], ["role", "Beli Role", "role"],
-      ["hist", "Riwayat", "saldo"], ["info", "Bantuan", "bantuan"], ["doc", "Aturan", "aturan"],
-      ["chart", "Statistik", "home"], ["img", "Foto Promo", "teks"],
+      ["hist", "Riwayat", "saldo"], ["send", "Kirim Saldo", "pay"], ["doc", "Aturan", "aturan"],
+      ["chart", "Statistik", "home"], ["info", "Bantuan", "bantuan"],
     ];
     return h("div", { class: "grid4" }, items.map(function (it) {
-      var target = it[2];
       var b = h("button", { type: "button" },
         (function () { var d = h("div", { class: "ic" }); d.innerHTML = I[it[0]] || I.info; return d; })(),
         h("div", { class: "lb" }, it[1]));
-      b.addEventListener("click", function () { tap(); go(target); });
+      b.addEventListener("click", function () { tap(); go(it[2]); });
       return b;
     }));
   }
@@ -322,10 +324,9 @@
   function viewHome() {
     var m = S.me, r = m.rental, out = [];
     // susunan LinkAja: hero berwarna -> panel putih (aksi cepat -> grid -> banner)
-    var panel = h("div", { class: "sheet" });
+    var panel = h("div", { class: "body-panel" });
     panel.appendChild(acts());
-    panel.appendChild(h("div", { class: "sec-h" }, h("span", null, "Layanan"),
-      (function () { var b = h("button", { class: "more", type: "button" }, "Semua"); b.addEventListener("click", function () { tap(); go("bantuan"); }); return b; })()));
+    panel.appendChild(h("div", { class: "sec-h" }, h("span", null, "Layanan")));
     panel.appendChild(gridLayanan());
     panel.appendChild(h("div", { class: "sec-h" }, h("span", null, "Promo & Info")));
     panel.appendChild(carousel());
@@ -552,6 +553,68 @@
     return out;
   }
 
+  // ------------------------------------------------------------ tab: PAY (kirim saldo)
+  function viewPay() {
+    var m = S.me;
+    var out = [hero()];
+    var panel = h("div", { class: "body-panel" });
+    panel.appendChild(h("div", { class: "sec-h" }, h("span", null, "Kirim Saldo")));
+
+    var fTo = h("input", { type: "text", inputmode: "numeric", placeholder: "ID Telegram penerima" });
+    var fJml = h("input", { type: "number", inputmode: "numeric", placeholder: "Nominal (min Rp1.000)" });
+    var info = h("p", { class: "tiny", style: "margin:8px 0 0" });
+    var biaya = h("span", null, "Rp1.000");
+
+    // cek penerima saat mengetik
+    var timer = null;
+    fTo.addEventListener("input", function () {
+      clearTimeout(timer);
+      var v = fTo.value.trim();
+      if (!/^\d{3,15}$/.test(v)) { info.textContent = ""; return; }
+      timer = setTimeout(function () {
+        api("pay.info", { to: v }).then(function (j) {
+          biaya.textContent = rp(j.biaya);
+          if (!j.ada) { info.textContent = "⚠️ Penerima belum pernah membuka bot."; info.style.color = "var(--bad)"; }
+          else if (j.diblokir) { info.textContent = "⚠️ Penerima sedang diblokir."; info.style.color = "var(--bad)"; }
+          else { info.textContent = "✓ " + (j.nama || v); info.style.color = "var(--ok)"; }
+        }).catch(function () { info.textContent = ""; });
+      }, 450);
+    });
+
+    var btnKirim = h("button", { class: "btn", type: "button" }, "Kirim Sekarang");
+    btnKirim.addEventListener("click", function () {
+      var to = fTo.value.trim(), jml = Math.round(Number(fJml.value) || 0);
+      if (!/^\d{3,15}$/.test(to)) return toast("ID penerima harus angka", "bad");
+      if (jml < 1000) return toast("Minimal Rp1.000", "bad");
+      act(btnKirim, function () {
+        return confirmBox("Kirim " + rp(jml) + " ke " + to + "?\nBiaya admin " + rp(m.cfg.payBiaya || 1000) + " dipotong dari saldo Anda.").then(function (ok) {
+          if (!ok) return;
+          return api("pay.send", { to: to, jumlah: jml }).then(function (j) {
+            haptic("success");
+            toast("Terkirim " + rp(j.terkirim) + " ke " + j.penerima, "ok");
+            fTo.value = ""; fJml.value = ""; info.textContent = "";
+            return load();
+          });
+        });
+      });
+    });
+
+    panel.appendChild(card("Kirim ke Pengguna Lain", "send",
+      h("p", { class: "muted", style: "margin:0 0 12px" }, "Kirim saldo ke sesama pengguna bot. Biaya admin " + rp(m.cfg.payBiaya || 1000) + " per kiriman, dipotong dari saldo pengirim."),
+      h("label", { class: "fld" }, "ID Telegram penerima", fTo),
+      info,
+      h("label", { class: "fld", style: "margin-top:12px" }, "Nominal", fJml),
+      h("div", { class: "kv", style: "margin-top:10px" }, h("span", null, "Biaya admin"), biaya),
+      h("div", { class: "kv" }, h("span", null, "Saldo Anda"), h("span", null, rp(m.saldo))),
+      h("div", { class: "btns" }, btnKirim)));
+
+    var bR = h("button", { class: "btn sec", type: "button" }, "Riwayat Transaksi");
+    bR.addEventListener("click", function () { tap(); go("saldo"); });
+    panel.appendChild(bR);
+    out.push(panel);
+    return out;
+  }
+
   // ------------------------------------------------------------ tab: ATURAN
   function viewAturan() {
     var out = [hero()];
@@ -721,15 +784,15 @@
   sheetWrap.addEventListener("click", function (e) { if (e.target === sheetWrap) closeSheet(); });
 
   // ------------------------------------------------------------ kerangka
-  var TABS = [["home", "Beranda"], ["teks", "Teks"], ["sewa", "Sewa"], ["role", "Role"], ["saldo", "Saldo"]];
-  // urutan: Beranda · Teks · [Sewa = tombol tengah] · Role · Saldo
-  var TAB_ICON = { home: "home", teks: "teks", sewa: "sewa", role: "role", saldo: "saldo" };
+  var TABS = [["home", "Beranda"], ["teks", "Teks"], ["pay", "Bayar"], ["role", "Role"], ["saldo", "Saldo"]];
+  // urutan: Beranda · Teks · [Bayar = tombol tengah] · Role · Saldo
+  var TAB_ICON = { home: "home", teks: "teks", pay: "pay", role: "role", saldo: "saldo" };
   function go(t) { S.tab = t; if (t === "saldo") S.hist = null; render(); window.scrollTo(0, 0); }
   function render() {
     if (!S.me) return;
     var body = S.tab === "teks" ? viewTeks() : S.tab === "sewa" ? viewSewa() : S.tab === "role" ? viewRole()
       : S.tab === "saldo" ? viewSaldo() : S.tab === "bantuan" ? viewBantuan()
-      : S.tab === "aturan" ? viewAturan() : viewHome();
+      : S.tab === "aturan" ? viewAturan() : S.tab === "pay" ? viewPay() : viewHome();
     var nav = h("div", { class: "nav" });
     TABS.forEach(function (t, i) {
       // tombol tengah (indeks 2) dibuat menonjol seperti LinkAja
@@ -759,19 +822,24 @@
   }
 
   // ============================================================ PENJAGA DEVTOOLS
-  // PENTING — batas kemampuan (jangan menipu diri sendiri):
-  //   Browser TIDAK bisa mencegah orang membuka DevTools. Yang bisa dilakukan:
-  //   1. mendeteksi DevTools terbuka lalu menutupi konten (menaikkan biaya usaha),
-  //   2. mempersulit pemakaian console & menu klik-kanan,
-  //   3. memastikan TIDAK ADA rahasia di sisi klien (ini yang sebenarnya penting).
-  //   Karena itu alamat server bot, token, dan kata sandi TIDAK pernah dikirim ke
-  //   browser — semua lewat proxy Worker. Jadi walau DevTools dibuka, tidak ada
-  //   yang bisa dicuri. Penjaga ini hanya lapisan tambahan, bukan jaminan.
+  // BATAS KEMAMPUAN (jujur):
+  //   Browser TIDAK bisa mencegah orang membuka DevTools. Yang bisa: mempersulit
+  //   sedikit (klik kanan & pintasan) dan menutupi konten saat terdeteksi.
+  //
+  // PELAJARAN PENTING dari versi sebelumnya:
+  //   Deteksi lewat (outerWidth - innerWidth) SALAH BESAR di dalam Telegram.
+  //   Webview Telegram tidak fullscreen (ada header/panel Telegram), jadi
+  //   selisihnya besar padahal DevTools tidak dibuka -> konten ikut tertutup
+  //   dan pengguna tidak bisa memakai Mini App sama sekali.
+  //   Karena itu:
+  //     - di dalam Telegram (mobile): deteksi ukuran DIMATIKAN total
+  //     - hanya di browser desktop: deteksi dipakai, itu pun harus bertahan
+  //       beberapa kali cek supaya tidak salah tuduh
   function guardDevtools() {
-    var aktif = !(S.me && S.me.cfg && S.me.cfg.devtoolsGuard === false);
+    var aktif = !!(S.me && S.me.cfg && S.me.cfg.devtoolsGuard === true); // bawaan MATI
     if (!aktif) return;
 
-    // 1. klik kanan & beberapa pintasan diperhalus
+    // 1. klik kanan & pintasan: aman dilakukan di mana saja, tidak merusak tampilan
     document.addEventListener("contextmenu", function (e) { e.preventDefault(); }, { passive: false });
     document.addEventListener("keydown", function (e) {
       var k = (e.key || "").toLowerCase();
@@ -779,42 +847,15 @@
         e.key === "F12" ||
         (e.ctrlKey && e.shiftKey && (k === "i" || k === "j" || k === "c")) ||
         (e.metaKey && e.altKey && (k === "i" || k === "j" || k === "c")) ||
-        (e.ctrlKey && k === "u"); // lihat sumber
+        (e.ctrlKey && k === "u");
       if (blokir) { e.preventDefault(); e.stopPropagation(); return false; }
     }, true);
 
-    // 2. deteksi ukuran jendela (cara paling andal tanpa merusak performa)
-    var note = h("div", { class: "guard-note" },
-      h("div", null,
-        h("div", { style: "font-size:34px;margin-bottom:12px" }, "🔒"),
-        h("div", { style: "font-weight:750;margin-bottom:6px" }, "Tutup alat pengembang"),
-        h("div", { class: "tiny" }, "Halaman ini tidak bisa ditampilkan saat alat pengembang terbuka.")));
-
-    var ambang = 170; // selisih lebar/tinggi yang menandakan panel terbuka
-    var terakhir = false;
-    function cek() {
-      var lebar = window.outerWidth - window.innerWidth;
-      var tinggi = window.outerHeight - window.innerHeight;
-      var terbuka = lebar > ambang || tinggi > ambang;
-      if (terbuka !== terakhir) {
-        terakhir = terbuka;
-        document.documentElement.classList.toggle("guard-blur", terbuka);
-        if (terbuka) { try { document.body.appendChild(note); } catch (e) {} }
-        else { try { if (note.parentNode) note.parentNode.removeChild(note); } catch (e) {} }
-      }
-    }
-    setInterval(cek, 800);
-    cek();
-
-    // 3. console: bersihkan berkala supaya tidak nyaman dipakai untuk mengintip
-    try {
-      var diam = function () {};
-      setInterval(function () {
-        try { console.clear(); } catch (e) {}
-      }, 3000);
-      // jangan hapus console sepenuhnya (bisa merusak debugging wajar & ekstensi)
-      void diam;
-    } catch (e) {}
+    // TIDAK ADA deteksi ukuran jendela.
+    // Alasan: heuristik (outerWidth - innerWidth) sering SALAH TUDUH di browser
+    // mobile / Telegram Desktop / jendela tidak layar penuh, sehingga konten
+    // tertutup tanpa alasan. Yang benar-benar melindungi: tidak ada rahasia
+    // di sisi klien — semua lewat proxy Worker.
   }
 
   // ------------------------------------------------------------ mulai
