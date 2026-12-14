@@ -43,6 +43,7 @@
     wallet: '<svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/><circle cx="16" cy="14" r="1.3"/></svg>',
     renew: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>',
     hist: '<svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>',
+    user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/></svg>',
     gift: '<svg viewBox="0 0 24 24"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 7v14"/><path d="M12 7S10.5 3 8 3a2.5 2.5 0 0 0 0 5h4zM12 7s1.5-4 4-4a2.5 2.5 0 0 1 0 5h-4z"/></svg>',
   };
 
@@ -229,10 +230,16 @@
 
   // ============================================================ GRID LAYANAN (4x2 polos)
   function gridLayanan() {
-    var items = [
-      ["teks", "Kelola Teks", "teks"], ["renew", "Perpanjang", "sewa"], ["role", "Beli Role", "role"],
-      ["hist", "Riwayat", "saldo"], ["send", "Kirim Saldo", "pay"], ["doc", "Aturan", "aturan"],
-      ["chart", "Statistik", "home"], ["info", "Bantuan", "bantuan"],
+    // "Kelola Teks" & "Foto Promo" hanya tampil bila pengguna punya sewa aktif
+    var langganan = !!(S.me && S.me.rental);
+    var items = langganan ? [
+      ["teks", "Kelola Teks", "teks"], ["renew", "Perpanjang", "sewa"], ["send", "Kirim Saldo", "pay"],
+      ["hist", "Riwayat", "saldo"], ["gift", "Event", "event"], ["doc", "Aturan", "aturan"],
+      ["chart", "Statistik", "home"], ["img", "Foto Promo", "teks"],
+    ] : [
+      ["sewa", "Sewa Sekarang", "sewa"], ["role", "Beli Role", "role"], ["wallet", "Isi Saldo", "saldo"],
+      ["send", "Kirim Saldo", "pay"], ["hist", "Riwayat", "saldo"], ["gift", "Event", "event"],
+      ["doc", "Aturan", "aturan"], ["info", "Bantuan", "bantuan"],
     ];
     return h("div", { class: "grid4" }, items.map(function (it) {
       var b = h("button", { type: "button" },
@@ -475,15 +482,24 @@
   }
   function viewSewa() {
     var m = S.me;
-    var out = [hero(), balanceCard(), trustRow()];
+    var out = [hero(), balanceCard()];
     out.push(card("Pilih Paket", "sewa", m.rental ? "PERPANJANG" : null,
       m.rental ? h("p", { class: "tiny", style: "margin:0 0 10px" }, "Anda sudah punya sewa aktif — pembelian menambah masa sewa.") : null));
 
     [["standar", "Standar", "Lebih hemat · ada watermark", false], ["premium", "Premium", "Tanpa watermark · lebih profesional", true]].forEach(function (p) {
-      var b7 = h("button", { class: "btn sec" }, h("span", null, "7 Hari"), h("small", null, rp(m.plans[p[0]][7])));
-      var b30 = h("button", { class: "btn" }, h("span", null, "30 Hari"), h("small", null, rp(m.plans[p[0]][30])));
-      b7.addEventListener("click", function () { act(b7, function () { return buy(p[0], 7); }); });
-      b30.addEventListener("click", function () { act(b30, function () { return buy(p[0], 30); }); });
+      // durasi: 3, 7, 14, 30, 60, 90 hari (yang tersedia di harga saja yang tampil)
+      var DURASI = [[3, "3 Hari"], [7, "7 Hari"], [14, "14 Hari"], [30, "30 Hari"], [60, "60 Hari"], [90, "90 Hari"], [180, "6 Bulan"], [365, "1 Tahun"]];
+      var row = h("div", { class: "price-row" });
+      var ditampilkan = 0;
+      DURASI.forEach(function (d) {
+        var harga = m.plans[p[0]] && m.plans[p[0]][d[0]];
+        if (harga === undefined || harga === null) return;
+        ditampilkan++;
+        var b = h("button", { class: "btn" + (d[0] === 30 ? "" : " sec") }, h("span", null, d[1]), h("small", null, rp(harga)));
+        b.addEventListener("click", function () { act(b, function () { return buy(p[0], d[0]); }); });
+        row.appendChild(b);
+      });
+      if (!ditampilkan) row.appendChild(h("p", { class: "tiny", style: "margin:0" }, "Harga belum diatur admin."));
       out.push(h("div", { class: "plan" + (p[3] ? " hot" : "") },
         h("div", { class: "top" }, h("h4", null, p[1]), p[3] ? h("span", { class: "badge" }, "TERBAIK") : null),
         h("div", { class: "desc" }, p[2]),
@@ -500,7 +516,7 @@
 
   // ------------------------------------------------------------ tab: ROLE (beli role ubot)
   function viewRole() {
-    var out = [hero(), balanceCard(), trustRow()];
+    var out = [hero(), balanceCard()];
     var list = S.roles || [];
     if (!list.length) {
       out.push(card("Beli Role", "role",
@@ -636,6 +652,113 @@
     var b = h("button", { class: "btn sec", type: "button" }, "Kembali");
     b.addEventListener("click", function () { tap(); go("home"); });
     panel.appendChild(b);
+    out.push(panel);
+    return out;
+  }
+
+  // ------------------------------------------------------------ tab: MUTASI (riwayat transaksi)
+  function viewMutasi() {
+    var out = [hero()];
+    var panel = h("div", { class: "body-panel" });
+    panel.appendChild(h("div", { class: "sec-h" }, h("span", null, "Riwayat Transaksi")));
+    var box = h("div", { class: "card" }, h("div", { class: "spinner", style: "margin:8px auto" }));
+    panel.appendChild(box);
+    var bTop = h("button", { class: "btn sec", type: "button", style: "margin-top:12px" }, "Isi Saldo");
+    bTop.addEventListener("click", function () { tap(); go("saldo"); });
+    panel.appendChild(bTop);
+    out.push(panel);
+    api("hist", { n: 30 }).then(function (j) {
+      clear(box);
+      var items = j.items || [];
+      if (!items.length) {
+        box.appendChild(h("p", { class: "muted", style: "text-align:center;padding:20px 0" }, "Belum ada transaksi."));
+        return;
+      }
+      items.forEach(function (it) {
+        var masuk = it.amount > 0;
+        box.appendChild(h("div", { class: "it" },
+          h("div", { class: "l" },
+            h("div", { class: "t1" }, (it.type || "-").replace(/-/g, " ")),
+            h("div", { class: "t2" }, fmt(it.t))),
+          h("div", { class: "amt " + (masuk ? "pos" : "neg") }, (masuk ? "+" : "") + rp(it.amount))));
+      });
+    }).catch(function (e) { clear(box); box.appendChild(h("p", { class: "muted" }, e.message)); });
+    return out;
+  }
+
+  // ------------------------------------------------------------ tab: EVENT (event berjalan + hadiah)
+  function viewEvent() {
+    var out = [hero()];
+    var panel = h("div", { class: "body-panel" });
+    panel.appendChild(h("div", { class: "sec-h" }, h("span", null, "Event Berjalan")));
+    var box = h("div", null, h("div", { class: "card" }, h("div", { class: "spinner", style: "margin:8px auto" })));
+    panel.appendChild(box);
+    out.push(panel);
+    api("event.list").then(function (j) {
+      clear(box);
+      var items = j.items || [];
+      if (!items.length) {
+        box.appendChild(h("div", { class: "card" },
+          h("p", { class: "muted", style: "text-align:center;padding:16px 0" }, "Belum ada event berjalan."),
+          h("p", { class: "tiny", style: "text-align:center;margin:4px 0 0" }, "Pantau tab ini untuk event berikutnya.")));
+        return;
+      }
+      items.forEach(function (e) {
+        var isi = [
+          h("p", { class: "muted", style: "margin:0 0 8px" }, e.teks || ""),
+          h("div", { class: "kv" }, h("span", null, "Hadiah"), h("span", null, e.hadiah || "-")),
+        ];
+        if (e.target) isi.push(h("div", { style: "margin-top:10px" },
+          h("div", { style: "height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden" },
+            h("div", { style: "height:100%;width:" + (e.progres || 0) + "%;background:var(--brand);border-radius:3px" })),
+          h("p", { class: "tiny", style: "margin:5px 0 0" }, e.progres + "% dari target")));
+        if (e.berakhir) isi.push(h("p", { class: "tiny", style: "margin:8px 0 0" }, "Berakhir: " + fmt(e.berakhir)));
+        box.appendChild(h("div", { class: "card" },
+          h("h3", null, (e.ikon || "🎁") + " " + (e.judul || "Event")), isi));
+      });
+    }).catch(function (e) { clear(box); box.appendChild(h("div", { class: "card" }, h("p", { class: "muted" }, e.message))); });
+    return out;
+  }
+
+  // ------------------------------------------------------------ tab: AKUN (pengaturan & lainnya)
+  function viewAkun() {
+    var m = S.me, u = m.user || {};
+    var out = [hero()];
+    var panel = h("div", { class: "body-panel" });
+
+    panel.appendChild(h("div", { class: "sec-h" }, h("span", null, "Akun Saya")));
+    panel.appendChild(h("div", { class: "card" },
+      h("div", { class: "kv" }, h("span", null, "Nama"), h("span", null, u.name || "-")),
+      h("div", { class: "kv" }, h("span", null, "Username"), h("span", null, u.username ? "@" + u.username : "-")),
+      h("div", { class: "kv" }, h("span", null, "ID Telegram"), h("span", null, String(u.id || "-"))),
+      h("div", { class: "kv" }, h("span", null, "Saldo"), h("span", null, rp(m.saldo))),
+      h("div", { class: "kv" }, h("span", null, "Role"), h("span", null, m.role ? String(m.role).toUpperCase() : "Belum aktif"))));
+
+    // salin ID
+    var bId = h("button", { class: "btn sec", type: "button" }, "Salin ID Telegram");
+    bId.addEventListener("click", function () {
+      copyText(String(u.id || ""));
+      toast("ID disalin", "ok");
+    });
+    panel.appendChild(h("div", { style: "margin:12px 0" }, bId));
+
+    // peringkat (posisi pengguna berdasar total transaksi)
+    panel.appendChild(h("div", { class: "sec-h" }, h("span", null, "Peringkat")));
+    panel.appendChild(h("div", { class: "card" },
+      h("p", { class: "muted", style: "margin:0" }, "Peringkat dihitung dari total transaksi Anda dibanding pengguna lain."),
+      h("p", { class: "tiny", style: "margin:6px 0 0" }, "Fitur peringkat lengkap menyusul.")));
+
+    panel.appendChild(h("div", { class: "sec-h" }, h("span", null, "Lainnya")));
+    var menu = h("div", { class: "card" });
+    [["Aturan Layanan", "aturan"], ["Bantuan", "bantuan"]].forEach(function (x) {
+      var b = h("div", { class: "kv", style: "cursor:pointer" },
+        h("span", { style: "color:var(--fg);font-weight:650" }, x[0]),
+        h("span", { style: "color:var(--brand)" }, "›"));
+      b.addEventListener("click", function () { tap(); go(x[1]); });
+      menu.appendChild(b);
+    });
+    panel.appendChild(menu);
+    panel.appendChild(trustRow());
     out.push(panel);
     return out;
   }
@@ -783,14 +906,105 @@
   document.getElementById("sheet-close").addEventListener("click", closeSheet);
   sheetWrap.addEventListener("click", function (e) { if (e.target === sheetWrap) closeSheet(); });
 
+    // ============================================================ LIVE CHAT
+  // Untuk pengguna yang akun Telegram-nya limit: tetap bisa menghubungi admin
+  // dari Mini App. Pesan disimpan di server; admin membalas dari Konsol Admin.
+  var chat = { buka: false, sejak: 0, timer: null, list: [] };
+
+  function chatBuka() {
+    if (chat.buka) return;
+    chat.buka = true;
+    var panel = h("div", { class: "chatbox" });
+    panel.appendChild(h("div", { class: "chat-head" },
+      h("div", null, h("b", null, "Chat Admin"), h("div", { class: "tiny" }, "Balasan bisa beberapa saat")),
+      h("button", { class: "hero-btn", type: "button", "aria-label": "Tutup" }, "✕")));
+    panel.lastChild.lastChild.addEventListener("click", function () { chatTutup(); });
+
+    var isi = h("div", { class: "chat-list" });
+    var lampiran = null;
+
+    // kirim gambar / file (dipilih dari perangkat)
+    var fFile = h("input", { type: "file", accept: "image/*,.pdf,.doc,.docx,.txt", style: "display:none" });
+    fFile.addEventListener("change", function () {
+      var f = fFile.files && fFile.files[0];
+      if (!f) return;
+      if (f.size > 4 * 1024 * 1024) { toast("Lampiran maks 4 MB", "bad"); fFile.value = ""; return; }
+      lampiran = { nama: f.name, tipe: f.type || "file", ukuran: f.size };
+      chatInfo.textContent = "📎 " + f.name + " (" + (f.size / 1024).toFixed(0) + " KB) — akan dikirim dengan pesan";
+    });
+
+    var teks = h("textarea", { class: "chat-in", placeholder: "Tulis pesan…", rows: "1" });
+    var info = h("div", { class: "chat-info" });
+    var btnLampir = h("button", { class: "chat-btn", type: "button", "aria-label": "Lampirkan" }, "📎");
+    btnLampir.addEventListener("click", function () { fFile.click(); });
+    var btnKirim = h("button", { class: "chat-btn kirim", type: "button", "aria-label": "Kirim" }, "➤");
+    btnKirim.addEventListener("click", function () { kirim(); });
+    teks.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); kirim(); } });
+
+    function kirim() {
+      var v = teks.value.trim();
+      if (!v && !lampiran) return;
+      var body = { teks: v };
+      if (lampiran) body.file = { nama: lampiran.nama, url: "", tipe: lampiran.tipe };
+      btnKirim.disabled = true;
+      api("chat.send", body).then(function () {
+        teks.value = ""; lampiran = null; info.textContent = "";
+        return pollSekarang();
+      }).catch(function (e) { toast(e.message, "bad"); })
+        .then(function () { btnKirim.disabled = false; });
+    }
+    chatInfo = info;
+
+    var bawah = h("div", { class: "chat-foot" }, fFile, btnLampir, teks, btnKirim);
+    panel.appendChild(isi); panel.appendChild(info); panel.appendChild(bawah);
+    document.body.appendChild(panel);
+    chat.list = isi;
+    pollSekarang();
+    chat.timer = setInterval(pollSekarang, 4000);
+  }
+  var chatInfo;
+
+  function chatTutup() {
+    chat.buka = false;
+    if (chat.timer) { clearInterval(chat.timer); chat.timer = null; }
+    var p = document.querySelector(".chatbox");
+    if (p && p.parentNode) p.parentNode.removeChild(p);
+  }
+
+  function pollSekarang() {
+    if (!chat.buka) return;
+    api("chat.poll", { sejak: chat.sejak }).then(function (j) {
+      var baru = (j.pesan || []).filter(function (m) { return m.t > chat.sejak; });
+      baru.forEach(function (m) {
+        chat.sejak = Math.max(chat.sejak, m.t);
+        var b = h("div", { class: "msg " + (m.dari === "admin" ? "admin" : "aku") });
+        if (m.teks) b.appendChild(h("div", { class: "mtxt" }, m.teks));
+        if (m.file) b.appendChild(h("div", { class: "mfile" }, "📎 " + m.file.nama));
+        b.appendChild(h("div", { class: "mt" }, fmt(m.t)));
+        chat.list.appendChild(b);
+      });
+      if (baru.length) chat.list.scrollTop = chat.list.scrollHeight;
+    }).catch(function () {});
+  }
+
+  // tombol mengambang
+  function chatFab() {
+    var b = h("button", { class: "chat-fab", type: "button", "aria-label": "Chat admin" });
+    b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/></svg>';
+    b.addEventListener("click", function () { tap(); chatBuka(); });
+    return b;
+  }
+
   // ------------------------------------------------------------ kerangka
-  var TABS = [["home", "Beranda"], ["teks", "Teks"], ["pay", "Bayar"], ["role", "Role"], ["saldo", "Saldo"]];
-  // urutan: Beranda · Teks · [Bayar = tombol tengah] · Role · Saldo
-  var TAB_ICON = { home: "home", teks: "teks", pay: "pay", role: "role", saldo: "saldo" };
+  var TABS = [["home", "Beranda"], ["mutasi", "Mutasi"], ["pay", "Bayar"], ["event", "Event"], ["akun", "Akun"]];
+  // Teks -> Mutasi (riwayat transaksi) · Role -> Event (event + hadiah) · Saldo -> Akun (pengaturan)
+  var TAB_ICON = { home: "home", mutasi: "hist", pay: "pay", event: "gift", akun: "user" };
   function go(t) { S.tab = t; if (t === "saldo") S.hist = null; render(); window.scrollTo(0, 0); }
   function render() {
     if (!S.me) return;
-    var body = S.tab === "teks" ? viewTeks() : S.tab === "sewa" ? viewSewa() : S.tab === "role" ? viewRole()
+    var body = S.tab === "mutasi" ? viewMutasi() : S.tab === "event" ? viewEvent()
+      : S.tab === "akun" ? viewAkun()
+      : S.tab === "teks" ? viewTeks() : S.tab === "sewa" ? viewSewa() : S.tab === "role" ? viewRole()
       : S.tab === "saldo" ? viewSaldo() : S.tab === "bantuan" ? viewBantuan()
       : S.tab === "aturan" ? viewAturan() : S.tab === "pay" ? viewPay() : viewHome();
     var nav = h("div", { class: "nav" });
@@ -814,7 +1028,7 @@
     });
     var frag = h("div");
     body.forEach(function (x) { add(frag, x); });
-    mount(frag, nav);
+    mount(frag, nav, chatFab());
   }
   function tick() {
     var els = document.querySelectorAll(".cd");
@@ -836,26 +1050,21 @@
   //     - hanya di browser desktop: deteksi dipakai, itu pun harus bertahan
   //       beberapa kali cek supaya tidak salah tuduh
   function guardDevtools() {
-    var aktif = !!(S.me && S.me.cfg && S.me.cfg.devtoolsGuard === true); // bawaan MATI
-    if (!aktif) return;
-
-    // 1. klik kanan & pintasan: aman dilakukan di mana saja, tidak merusak tampilan
-    document.addEventListener("contextmenu", function (e) { e.preventDefault(); }, { passive: false });
-    document.addEventListener("keydown", function (e) {
+    // Selalu aktif: matikan SEMUA pintasan yang mengarah ke alat pengembang / sumber halaman.
+    // (Tidak ada deteksi ukuran jendela — heuristik itu sering salah tuduh di HP
+    //  dan pernah menutupi konten sampai pengguna harus layar penuh.)
+    var blokir = function (e) {
       var k = (e.key || "").toLowerCase();
-      var blokir =
-        e.key === "F12" ||
-        (e.ctrlKey && e.shiftKey && (k === "i" || k === "j" || k === "c")) ||
-        (e.metaKey && e.altKey && (k === "i" || k === "j" || k === "c")) ||
-        (e.ctrlKey && k === "u");
-      if (blokir) { e.preventDefault(); e.stopPropagation(); return false; }
-    }, true);
-
-    // TIDAK ADA deteksi ukuran jendela.
-    // Alasan: heuristik (outerWidth - innerWidth) sering SALAH TUDUH di browser
-    // mobile / Telegram Desktop / jendela tidak layar penuh, sehingga konten
-    // tertutup tanpa alasan. Yang benar-benar melindungi: tidak ada rahasia
-    // di sisi klien — semua lewat proxy Worker.
+      var F12 = e.key === "F12" || e.keyCode === 123;
+      var devShift = (e.ctrlKey || e.metaKey) && e.shiftKey && (k === "i" || k === "j" || k === "c" || k === "k");
+      var devAlt = e.altKey && (k === "i" || k === "j" || k === "d");
+      var sumber = (e.ctrlKey || e.metaKey) && k === "u"; // lihat sumber
+      var simpan = (e.ctrlKey || e.metaKey) && k === "s"; // simpan halaman
+      if (F12 || devShift || devAlt || sumber || simpan) { e.preventDefault(); e.stopPropagation(); return false; }
+    };
+    document.addEventListener("contextmenu", function (e) { e.preventDefault(); }, { passive: false });
+    document.addEventListener("keydown", blokir, true);
+    document.addEventListener("keyup", blokir, true);
   }
 
   // ------------------------------------------------------------ mulai
